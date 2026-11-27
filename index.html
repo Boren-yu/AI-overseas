@@ -293,15 +293,17 @@ const CFG = {
   tenant: '321ad099-5132-4c2f-8d7b-af429ca14fac',
   // 数据放在哪：od = 博仁的 OneDrive（共享给看的人）；site = SharePoint 站点（建好后把 site 填上，再把下面的 at 改成 'site'）
   od: 'bryu@ai-thermal.com',
-  site: '',                                   // 例：aithermal2.sharepoint.com:/sites/OverseasOps
-  root: '海外工厂月度kpi+海运汇总',
+  site: 'aithermal2.sharepoint.com:/sites/AIoverseasoperation',
+  root: '海外工厂月度kpi+海运汇总',             // 只在 at:'od' 时用
+  // 全部从 SharePoint 站点 AI Overseas Operation 的 Documents 读：
+  //   01 的三份由 Power Automate 从博仁的 OneDrive 自动复制过来（站点里那份勿改）
   files: {
-    monthly: [{ at: 'od', path: '2025 海外工厂物流月度汇总.xlsx' }, { at: 'od', path: '2026 海外工厂物流月度汇总.xlsx' }],
-    tender:  { at: 'od', path: 'Shipping Tender Info Summary.xlsx' },
-    settings:{ at: 'od', path: '平台数据/settings.json' },   // 业务参数（墨西哥目的港费、ABC 容差、演示基地等），不放进网页代码
-    oil:     { at: 'od', path: '平台数据/oil.json' },        // Mac 每天从 FRED 取布伦特月均价写进来
-    abc:     { at: 'od', path: '平台数据/04_ABC盘点' },      // 一个基地一个文件夹：A类盘点.xlsx / B类盘点.xlsx / C类盘点.xlsx / ERP库存/
-    pfep:    { at: 'od', path: '平台数据/05_PFEP' },         // 一个基地一个文件夹，里面一个 PFEP 表
+    monthly: [{ at: 'site', path: '01_Monthly and Tender/2025 海外工厂物流月度汇总.xlsx' }, { at: 'site', path: '01_Monthly and Tender/2026 海外工厂物流月度汇总.xlsx' }],
+    tender:  { at: 'site', path: '01_Monthly and Tender/Shipping Tender Info Summary.xlsx' },
+    settings:{ at: 'site', path: '02_Platform Settings/settings.json' },   // 业务参数（墨西哥目的港费、ABC 容差、基地名单），不放进网页代码
+    oil:     { at: 'site', path: '02_Platform Settings/oil.json' },        // Mac 每天从 FRED 取布伦特月均价写进来
+    abc:     { at: 'site', path: '04_ABC Count' },     // 一个基地一个文件夹：A_Count.xlsx / B_Count.xlsx / C_Count.xlsx / ERP Stock/
+    pfep:    { at: 'site', path: '05_PFEP' },          // 一个基地一个文件夹，里面一个 PFEP 表
   },
 };
 
@@ -350,8 +352,8 @@ function spStore() {
   async function base(f) {
     if (f.at === 'od') return `/users/${encodeURIComponent(CFG.od)}/drive`;
     if (!CFG.site) throw new Error('CFG.site 未设置');
-    if (!siteId) siteId = (await g(`/sites/${CFG.site}?$select=id`)).id;
-    return `/sites/${siteId}/drive`;
+    if (!siteId) siteId = g(`/sites/${CFG.site}?$select=id`).then(j => j.id);   // 并发时只查一次
+    return `/sites/${await siteId}/drive`;
   }
   const item = async (f, sub) => `${await base(f)}/root:/${encPath(fullPath(f) + (sub ? '/' + sub : ''))}`;
   return {
@@ -524,19 +526,24 @@ function erpStock(wb, wh) {
 async function abcSite(code, meta, tol, log) {
   const f = CFG.files.abc, wh = meta.wh || code.split('-').pop();
   const files = await Store.list(f, code) || [];
-  const erpDir = (await Store.list(f, code + '/ERP库存')) || [];
+  const erpName = files.some(x => x.folder && x.name === 'ERP Stock') ? 'ERP Stock' : 'ERP库存';
+  const erpDir = (await Store.list(f, code + '/' + erpName)) || [];
   const snaps = [], price = {};
-  for (const x of erpDir.filter(x => !x.folder && /\.xlsx?$/i.test(x.name))) {
+  const erpFiles = erpDir.filter(x => !x.folder && /\.xlsx?$/i.test(x.name));
+  const nms = ['A', 'B', 'C'].map(c => [`${c}_Count.xlsx`, `${c}类盘点.xlsx`].find(n => files.some(x => x.name === n)));
+  const [erpBufs, abcBufs] = await Promise.all([                    // 同时下载，省时间
+    Promise.all(erpFiles.map(x => Store.bytes(f, code + '/' + erpName + '/' + x.name))),
+    Promise.all(nms.map(n => n ? Store.bytes(f, code + '/' + n) : null))]);
+  erpFiles.forEach((x, i) => {
     const m = x.name.match(/_(\d{8})/), d = m ? `${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6, 8)}` : (x.modified || '').slice(0, 10);
-    const b = await Store.bytes(f, code + '/ERP库存/' + x.name); if (!b) continue;
-    const e = erpStock(readBook(b), wh); snaps.push([d, e.stock]); Object.assign(price, e.price);
-  }
+    if (!erpBufs[i]) return;
+    const e = erpStock(readBook(erpBufs[i]), wh); snaps.push([d, e.stock]); Object.assign(price, e.price);
+  });
   snaps.sort((a, b) => byKey(a[0], b[0]));
   const parts = [], pidx = {}, days = [], didx = {}, counts = [];
-  for (const c of ['A', 'B', 'C']) {
-    const nm = `${c}类盘点.xlsx`;
-    if (!files.some(x => x.name === nm)) continue;
-    const wb = readBook(await Store.bytes(f, code + '/' + nm));
+  for (const [ci, c] of ['A', 'B', 'C'].entries()) {
+    if (!abcBufs[ci]) continue;
+    const wb = readBook(abcBufs[ci]);
     rowsOf(wb.Sheets[wb.SheetNames[0]]).slice(1).forEach(r => {
       const pn = String(r[1] ?? '').trim();
       if (!pn || String(r[2] ?? '').includes('示例')) return;
@@ -575,37 +582,33 @@ async function loadAll(log) {
   const tryRun = async (name, fn, dflt) => { try { return await fn(); } catch (e) { if (e.message === 'redirect') throw e; warn.push(`${name}：${e.status === 403 || e.status === 401 ? '没有权限' : e.status === 404 ? '找不到文件' : e.message}`); return dflt; } };
   const settings = await tryRun('平台设置', () => Store.json(F.settings), null) || {};
   if (!settings.mxDestLocal) warn.push('平台设置里没有墨西哥目的港本地费，墨西哥航线没有补');
-  log('读取月度汇总…');
-  const mon = await tryRun('月度汇总', async () => { const bs = [];
-    for (const f of F.monthly) { const b = await Store.bytes(f); if (!b) throw Object.assign(new Error('找不到 ' + f.path), { status: 404 }); bs.push(readBook(b)); }
-    return monthly(bs); }, { plants: {}, fx: {} });
-  log('读取海运竞标…');
-  const tp = await tryRun('海运竞标', async () => { const b = await Store.bytes(F.tender); if (!b) throw Object.assign(new Error(''), { status: 404 }); return tender(readBook(b), settings.mxDestLocal); }, []);
-  const oil = await tryRun('原油价格', () => Store.json(F.oil), null) || {};
-  const tenderUrl = await Store.webUrl(F.tender);
-  log('读取 ABC 盘点…');
-  const tol = settings.abcTol || { A: 0.01, B: 0.02, C: 0.05 }, metaAll = settings.abcSites || {};
-  const abc = await tryRun('ABC 盘点', async () => {
-    const dirs = ((await Store.list(F.abc)) || []).filter(x => x.folder).map(x => x.name);
-    const codes = [...Object.keys(metaAll).filter(c => dirs.includes(c)), ...dirs.filter(c => !(c in metaAll))];
-    const out = [];
-    for (const c of codes) out.push(await abcSite(c, metaAll[c] || {}, tol, log));
-    (settings.abcExpect || []).filter(c => !codes.includes(c)).forEach(c => out.push({ code: c, kind: 'pilot', tol, parts: [], days: [], counts: [], erpDates: [] }));
-    return out;
-  }, []);
-  log('读取 PFEP…');
-  const pm = settings.pfepSites || {};
-  const sites = await tryRun('PFEP', async () => {
-    const dirs = ((await Store.list(F.pfep)) || []).filter(x => x.folder).map(x => x.name), out = [];
-    for (const c of [...Object.keys(pm).filter(c => dirs.includes(c)), ...dirs.filter(c => !(c in pm))]) {
-      const xs = ((await Store.list(F.pfep, c)) || []).filter(x => !x.folder && /\.xlsx$/i.test(x.name));
-      const m = pm[c] || {}, s = { code: c, plant: m.plant || c.split('-')[0], zh: m.zh || c, en: m.en || c, cur: m.cur || 'USD', kind: m.kind || 'live' };
-      if (xs.length) s.pfep = pfepRows(readBook(await Store.bytes(F.pfep, c + '/' + xs[0].name)));
-      out.push(s);
-    }
-    (settings.pfepExpect || []).filter(c => !out.some(s => s.code === c)).forEach(c => out.unshift({ code: c, plant: c, zh: c, en: c, kind: 'pilot' }));
-    return out;
-  }, []);
+  log('读取月度汇总、海运竞标、ABC 盘点、PFEP…');
+  const tol = settings.abcTol || { A: 0.01, B: 0.02, C: 0.05 }, metaAll = settings.abcSites || {}, pm = settings.pfepSites || {};
+  const notFound = p => Object.assign(new Error('找不到 ' + p), { status: 404 });
+  const [mon, tp, oil, tenderUrl, abc, sites] = await Promise.all([
+    tryRun('月度汇总', async () => { const bs = await Promise.all(F.monthly.map(f => Store.bytes(f)));
+      bs.forEach((b, i) => { if (!b) throw notFound(F.monthly[i].path); }); return monthly(bs.map(readBook)); }, { plants: {}, fx: {} }),
+    tryRun('海运竞标', async () => { const b = await Store.bytes(F.tender); if (!b) throw notFound(F.tender.path); return tender(readBook(b), settings.mxDestLocal); }, []),
+    tryRun('原油价格', () => Store.json(F.oil), null).then(x => x || {}),
+    Store.webUrl(F.tender),
+    tryRun('ABC 盘点', async () => {
+      const dirs = ((await Store.list(F.abc)) || []).filter(x => x.folder).map(x => x.name);
+      const codes = [...Object.keys(metaAll).filter(c => dirs.includes(c)), ...dirs.filter(c => !(c in metaAll))];
+      const out = await Promise.all(codes.map(c => abcSite(c, metaAll[c] || {}, tol, log)));
+      (settings.abcExpect || []).filter(c => !codes.includes(c)).forEach(c => out.push({ code: c, kind: 'pilot', tol, parts: [], days: [], counts: [], erpDates: [] }));
+      return out;
+    }, []),
+    tryRun('PFEP', async () => {
+      const dirs = ((await Store.list(F.pfep)) || []).filter(x => x.folder).map(x => x.name);
+      const out = await Promise.all([...Object.keys(pm).filter(c => dirs.includes(c)), ...dirs.filter(c => !(c in pm))].map(async c => {
+        const xs = ((await Store.list(F.pfep, c)) || []).filter(x => !x.folder && /\.xlsx$/i.test(x.name));
+        const m = pm[c] || {}, s = { code: c, plant: m.plant || c.split('-')[0], zh: m.zh || c, en: m.en || c, cur: m.cur || 'USD', kind: m.kind || 'live' };
+        if (xs.length) s.pfep = pfepRows(readBook(await Store.bytes(F.pfep, c + '/' + xs[0].name)));
+        return s; }));
+      (settings.pfepExpect || []).filter(c => !out.some(s => s.code === c)).forEach(c => out.unshift({ code: c, plant: c, zh: c, en: c, kind: 'pilot' }));
+      return out;
+    }, []),
+  ]);
   return { generated: ymd(new Date()), fx: mon.fx, plants: mon.plants, tender: tp, oil, tenderUrl: tenderUrl ? tenderUrl + (tenderUrl.includes('?') ? '&' : '?') + 'web=1' : null,
     abc, sites, warn, mxDest: settings.mxDestLocal || null, logos: { ai: window.LOGO_AI } };
 }
