@@ -31,7 +31,7 @@
 body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .app{min-height:100vh}
 header.pbi{background:var(--surface);border-top:4px solid var(--accent);box-shadow:0 1px 0 var(--border);position:sticky;top:0;z-index:5}
-.hd{max-width:1400px;margin:0 auto;padding:14px 32px 0;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.hd{max-width:2400px;margin:0 auto;padding:14px clamp(16px,2.6vw,56px) 0;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;background:#fff;border-radius:8px;padding:2px 6px}
 .brand img{height:40px;display:block}
 .ptitle{font-size:24px;font-weight:600;letter-spacing:.2px;color:var(--ink);padding-left:22px;border-left:1px solid var(--border);margin-right:auto}
@@ -39,11 +39,11 @@ header.pbi{background:var(--surface);border-top:4px solid var(--accent);box-shad
 .slicers{display:flex;gap:12px;flex-wrap:wrap}
 .slicer{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .slicer select{min-width:128px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
-.tabs{max-width:1400px;margin:10px auto 0;padding:0 32px;display:flex;gap:4px;overflow-x:auto}
+.tabs{max-width:2400px;margin:10px auto 0;padding:0 clamp(16px,2.6vw,56px);display:flex;gap:4px;overflow-x:auto}
 .tabs a{padding:10px 16px 9px;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-weight:500}
 .tabs a:hover{color:var(--ink)}
 .tabs a.on{color:var(--accent);border-bottom-color:var(--gold);font-weight:600}
-main{max-width:1400px;margin:0 auto;padding:24px 32px 40px}
+main{max-width:2400px;margin:0 auto;padding:24px clamp(16px,2.6vw,56px) 48px}
 .pager{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;justify-content:center;align-items:center;gap:18px;padding:6px;font-size:13px;color:var(--ink2);z-index:5}
 .pager a{cursor:pointer;color:var(--accent);padding:0 10px;font-size:18px;line-height:1}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
@@ -272,6 +272,29 @@ table.rp td.pn{font-variant-numeric:tabular-nums;color:var(--ink)}
 .mb{display:inline-block;width:56px;height:6px;border-radius:3px;background:var(--grid);margin-right:8px;vertical-align:middle;overflow:hidden}
 .mb i{display:block;height:100%;background:var(--gaugeBad);border-radius:3px}
 @media (max-width:1100px){.ccg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ABC 基地小方块 */
+.abt{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:clamp(14px,1.3vw,24px)}
+a.abtc{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 12px;box-shadow:var(--shadow);cursor:pointer;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s;min-height:250px}
+a.abtc:hover{border-color:var(--accent2);transform:translateY(-2px)}
+.abth{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.abth b{display:block;font-size:18px;color:var(--ink)} .abth span{display:block;font-size:12px;color:var(--muted)}
+.abtv{font-size:40px;font-weight:650;letter-spacing:-.02em;margin:14px 0 0;font-variant-numeric:tabular-nums;color:var(--ink)}
+.abtv span{font-size:16px;font-weight:500;margin-left:4px;color:var(--ink2)}
+.abtv.none{font-size:22px;color:var(--muted);margin-top:22px}
+.abtd{font-size:12px;color:var(--muted);margin:2px 0 10px;min-height:16px}
+.abtd.g{color:var(--good)} .abtd.r{color:var(--crit)}
+a.abtc .pcf{margin-top:auto}
+.tag{display:inline-block;font-size:11px;font-style:normal;font-weight:500;padding:2px 8px;border-radius:999px;background:rgba(240,164,0,.14);color:var(--warn);white-space:nowrap}
+.tag.gray{background:var(--grid);color:var(--muted)}
+.abcback{margin:-8px 0 14px}
+.abcback a{display:inline-block;padding:4px 14px 4px 10px;border:1px solid var(--border);border-radius:999px;color:var(--ink2);cursor:pointer;font-size:13px}
+.abcback a:hover{border-color:var(--accent2);color:var(--accent2)}
+/* 大屏 */
+@media (min-width:1900px){body{font-size:15px}.brand img{height:54px}.ptitle{font-size:30px}.ptitle small{font-size:14px}.slicer{font-size:13px}.slicer select{font-size:15px;min-width:160px;padding:9px 12px}
+  .tabs a{font-size:16px;padding:12px 20px 11px}.bigc .chart{height:clamp(300px,30vh,460px)!important}.chd .ct{font-size:17px}.cs{font-size:14px}.cv b{font-size:30px}
+  .pcr{font-size:14px}.pcr b{font-size:18px}.pch b,.abth b{font-size:22px}.abtv{font-size:52px}.tile .v{font-size:36px}}
+@media (min-width:2400px){.brand img{height:64px}.ptitle{font-size:36px}.slicer select{font-size:17px;min-width:190px}.tabs a{font-size:18px}}
 
 .boot{max-width:520px;margin:12vh auto;text-align:center;color:var(--ink2);font-size:14px}
 .boot img{height:46px;display:block;margin:0 auto 18px}
@@ -732,7 +755,11 @@ function base(){ const axis=css('--axis'), muted=css('--muted');
     tooltip:{trigger:'axis',backgroundColor:css('--surface'),borderColor:axis,textStyle:{color:css('--ink'),fontSize:12},axisPointer:{type:'line',lineStyle:{color:axis}}},
     xAxis:{type:'category',axisLine:{lineStyle:{color:axis}},axisTick:{show:false},axisLabel:{color:muted,fontSize:11}},
     yAxis:{type:'value',axisLine:{show:false},splitLine:{lineStyle:{color:css('--grid')}},axisLabel:{color:muted,fontSize:11}} }; }
-function mk(id,opt){ const el=document.getElementById(id); if(!el) return; const c=echarts.init(el); c.setOption(opt); charts.push(c); }
+/* 大屏：图表上的字、图例、点按屏幕宽度等比放大（1600 宽以下不变，最多 1.6 倍） */
+const FS=()=>Math.min(1.6,Math.max(1,innerWidth/1600));
+function scaleOpt(o,f){ if(Array.isArray(o)) return o.map(x=>scaleOpt(x,f)); if(!o||typeof o!=='object') return o;
+  const r={}; for(const k in o){ const v=o[k]; r[k]=(typeof v==='number'&&['fontSize','itemWidth','itemHeight','itemGap','symbolSize','barMaxWidth','barWidth'].includes(k))?Math.round(v*f):scaleOpt(v,f); } return r; }
+function mk(id,opt){ const el=document.getElementById(id); if(!el) return; const c=echarts.init(el), f=FS(); c.setOption(f>1.05?scaleOpt(opt,f):opt); charts.push(c); }
 const line=(name,data,color,extra={})=>Object.assign({name,type:'line',data,symbol:'circle',symbolSize:7,lineStyle:{width:2,color},itemStyle:{color,borderColor:css('--surface'),borderWidth:2}},extra);
 const tline=(v,label,color)=>({silent:true,symbol:'none',lineStyle:{type:'dashed',color:color||css('--muted'),width:1.5},label:{formatter:label,color:css('--ink2'),fontSize:11,position:'insideEndTop'},data:[{yAxis:v}]});
 const seg=(key,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-set="${key}" data-v="${v}" class="${S[key]==v?'on':''}">${l}</button>`).join('')}</div>`;
@@ -1055,7 +1082,40 @@ function pgTender(){
 /* ================= 页面：ABC 盘点（含件号级库存） ================= */
 function siteBar(){ return ''; }
 function pilotEmpty(s, what){ return `<div class="empty"><b>${s.code} ${T('还没有数据','has no data yet')}</b><br>${T(`AISK 没有 ERP，${what}由工厂按总部模版每月更新到 SharePoint。站点和模版建好、AISK 上传第一份后，这里自动出现。<br>在那之前，可以切到 Saltillo 或 Baxter，用它们现有的表看这个模块的效果。`,`AISK has no ERP; the plant will update ${what} monthly on SharePoint using the HQ template. Switch to Saltillo or Baxter to preview this module.`)}</div>`; }
+
+/* ABC：某基地最近一周准确率、两个仓近 4 周准确率、反复不准件号数（口径同盘点分析） */
+function abcStats(s){
+  if(!s||!s.parts||!s.parts.length||!s.days||!s.days.length) return null;
+  const P=s.parts, tol=s.tol, day=s.days.map(d=>new Date(d+'T00:00:00'));
+  const monday=d=>{ const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); x.setHours(0,0,0,0); return +x; };
+  const lw=monday(day[day.length-1]), pw=lw-7*864e5, w4=lw-21*864e5;
+  const ok=(q,b,c)=>b==null?null:(b===0?q===0:Math.abs(q-b)<=tol[c]*b);
+  let n=0,g=0,np=0,gp=0; const wh={rm:[0,0],sm:[0,0]}, miss={}, N={A:0,B:0,C:0};
+  P.forEach(p=>N[p[2]]++);
+  s.counts.forEach(r=>{ const c=P[r[1]][2], w=monday(day[r[0]]), oR=ok(r[2],r[4],c), oS=ok(r[3],r[5],c), good=oR!==false&&oS!==false;
+    if(w===lw){ n++; if(good) g++; } else if(w===pw){ np++; if(good) gp++; }
+    if(w>=w4){ if(oR!=null){ wh.rm[0]++; if(oR) wh.rm[1]++; } if(oS!=null){ wh.sm[0]++; if(oS) wh.sm[1]++; } if(!good) miss[r[1]]=(miss[r[1]]||0)+1; } });
+  return {acc:n?g/n:null,prev:np?gp/np:null,rm:wh.rm[0]?wh.rm[1]/wh.rm[0]:null,sm:wh.sm[0]?wh.sm[1]/wh.sm[0]:null,
+    rep:Object.values(miss).filter(v=>v>=3).length,asOf:s.days[s.days.length-1],N};
+}
 function pgCount(){
+  if(S.abcOpen){ const [h,a]=pgCountSite(); return [`<div class="abcback"><a data-abcback="1">‹ ${T('全部基地','All sites')}</a></div>`+h,a]; }
+  const AS=D.abc||[];
+  const h=`<div class="sech"><span>${T('各基地','Sites')}</span><span class="lab">${T('准确率为最近一周；点基地看盘点分析','Accuracy = last week · click a site for analysis')}</span></div>
+  <div class="abt">`+AS.map(s=>{ const x=abcStats(s), d=x&&x.prev!=null?x.acc-x.prev:null;
+    return `<a class="abtc" data-abc="${s.code}">
+      <div class="abth"><div><b>${s.code}</b><span>${T(s.zh||s.code,s.en||s.code)}</span></div>${s.kind==='demo'?`<i class="tag">${T('演示','Demo')}</i>`:s.kind==='pilot'?`<i class="tag gray">${T('试点','Pilot')}</i>`:''}</div>
+      ${x?`<div class="abtv">${x.acc!=null?(x.acc*100).toFixed(1):'–'}<span>%</span></div>
+      <div class="abtd ${d==null?'':d>=0?'g':'r'}">${d==null?'':(d>=0?'▲ ':'▼ ')+(Math.abs(d)*100).toFixed(1)+'pt '+T('较前一周','WoW')}</div>
+      <div class="pcr"><span>${T('原材料仓 / 超市仓','Raw / supermarket')}</span><b>${pct(x.rm,0)} / ${pct(x.sm,0)}</b></div>
+      <div class="pcr"><span>${T('反复不准','Repeat offenders')}</span><b class="${x.rep?'over':''}">${x.rep}</b></div>
+      <div class="pcr"><span>A / B / C</span><b>${x.N.A} / ${x.N.B} / ${x.N.C}</b></div>
+      <div class="pcf">${T('截至','As of')} ${x.asOf} · ${T('分析','Analysis')} →</div>`
+      :`<div class="abtv none">${T('未开始','Not started')}</div><div class="abtd">${T('还没有 A/B/C 清单和盘点记录','No lists or counts yet')}</div>`}
+    </a>`; }).join('')+`</div>`;
+  return [h,()=>{}];
+}
+function pgCountSite(){
   const AS=D.abc||[], s=AS.find(x=>x.code===S.abc)||AS[0];
   if(!s||!s.parts||!s.parts.length) return [`<div class="empty"><b>${s?s.code:''} ${T('还没有 ABC 清单','has no ABC lists yet')}</b><br>${T('基地自己定义 A/B/C 件号、总部批准后，在 SharePoint 的基地文件夹里填 A类盘点、B类盘点、C类盘点 三个表；第一次盘点记录进来后，这里自动出现分析。<br>可以先切到 Saltillo 或 Puebla 看效果。','Once the site defines its A/B/C parts and HQ approves, the site fills the three SharePoint files; analysis appears after the first counts. Switch to Saltillo or Puebla to preview.')}</div>`,()=>{}];
   const tol=s.tol, P=s.parts, CL=['A','B','C'], BC={A:'--abcA',B:'--abcB',C:'--abcC'};
@@ -1186,7 +1246,7 @@ function slicers(){
   return ({overview:()=>sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     inventory:()=>sl('sl-iplant',T('工厂','Plant'),CODES.map(c=>[c,c]),S.plant)+sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     tender:()=>sl('sl-period',T('截至期次','Up to round'),TP.slice().reverse().map(p=>[p.key,p.key]),S.period),
-    count:()=>sl('sl-abc',T('基地','Site'),(D.abc||[]).map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):T('（演示）',' (demo)'))]),S.abc), pfep:site, data:()=>''})[S.page]();
+    count:()=>!S.abcOpen?'':sl('sl-abc',T('基地','Site'),(D.abc||[]).map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):T('（演示）',' (demo)'))]),S.abc), pfep:site, data:()=>''})[S.page]();
 }
 const SUB={overview:['海外工厂运营概况','Overseas plants at a glance'],inventory:['各工厂每月库存，来自月度汇总','Monthly inventory by plant'],tender:['每月海运招标结果','Monthly sea freight tender'],count:['各基地自定义 A/B/C 件号，盘点结果对 ERP 账面','Site-defined A/B/C parts, counts vs ERP book'],pfep:['包装数据与单件运费','Packaging data and unit freight'],data:['每项数据从哪来','Where each dataset comes from']};
 function render(){
@@ -1206,7 +1266,9 @@ function render(){
   after();
 }
 document.addEventListener('click',e=>{
-  const a=e.target.closest('[data-page]'); if(a){S.page=a.dataset.page;render();window.scrollTo(0,0);return;}
+  const ab=e.target.closest('[data-abc]'); if(ab){ S.abc=ab.dataset.abc; S.abcOpen=true; render(); window.scrollTo(0,0); return; }
+  if(e.target.closest('[data-abcback]')){ S.abcOpen=false; render(); window.scrollTo(0,0); return; }
+  const a=e.target.closest('[data-page]'); if(a){S.page=a.dataset.page; if(S.page==='count') S.abcOpen=false; render();window.scrollTo(0,0);return;}
   const g=e.target.closest('[data-go]'); if(g){S.page=g.dataset.go; if(g.dataset.plant&&D.plants[g.dataset.plant])S.plant=g.dataset.plant; if(g.dataset.plant&&S.page==='tender')S.tplant=g.dataset.plant; if(g.dataset.site)S.site=g.dataset.site; render();window.scrollTo(0,0);return;}
   const b=e.target.closest('[data-set]'); if(b){const k=b.dataset.set, v=b.dataset.v; S[k]=(k==='day')?+v:v; render();}
 });
