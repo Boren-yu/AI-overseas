@@ -303,6 +303,7 @@ a.abtc .pcf{margin-top:auto}
 
 /* 竞标页：分组间距 */
 .tg+.sech{margin-top:26px}
+.lagtip{color:var(--warn);font-weight:600}
 
 .boot{max-width:520px;margin:12vh auto;text-align:center;color:var(--ink2);font-size:14px}
 .boot img{height:46px;display:block;margin:0 auto 18px}
@@ -325,6 +326,7 @@ const CFG = {
   // 数据放在哪：od = 博仁的 OneDrive（共享给看的人）；site = SharePoint 站点（建好后把 site 填上，再把下面的 at 改成 'site'）
   od: 'bryu@ai-thermal.com',
   site: 'aithermal2.sharepoint.com:/sites/AIoverseasoperation',
+  market: 'data/market.json',   // 公开市场数据（油价、SCFI 最新发布日期），GitHub 每天自动更新，和网页放在一起
   root: '海外工厂月度kpi+海运汇总',             // 只在 at:'od' 时用
   // 全部从 SharePoint 站点 AI Overseas Operation 的 Documents 读：
   //   01 的三份由 Power Automate 从博仁的 OneDrive 自动复制过来（站点里那份勿改）
@@ -332,8 +334,8 @@ const CFG = {
     monthly: [{ at: 'site', path: '01_Monthly and Tender/2025 海外工厂物流月度汇总.xlsx' }, { at: 'site', path: '01_Monthly and Tender/2026 海外工厂物流月度汇总.xlsx' }],
     tender:  { at: 'site', path: '01_Monthly and Tender/Shipping Tender Info Summary.xlsx' },
     settings:{ at: 'site', path: '02_Platform Settings/settings.json' },   // 业务参数（墨西哥目的港费、ABC 容差、基地名单），不放进网页代码
-    oil:     { at: 'site', path: '02_Platform Settings/oil.json' },
-    scfi:    { at: 'site', path: '02_Platform Settings/SCFI Index.xlsx' },   // 上航所 SCFI 周度（欧洲/地中海/美东）+ 航线对照，每周手动追加        // Mac 每天从 FRED 取布伦特月均价写进来
+    oil:     { at: 'site', path: '02_Platform Settings/oil.json' },        // 备用：GitHub 上的 data/market.json 读不到时才用
+    scfi:    { at: 'site', path: '02_Platform Settings/Market Index.xlsx' },  // 市场指数周度（目前是 SCFI 美东/地中海/欧洲）+ 航线对照，每周手动追加        // Mac 每天从 FRED 取布伦特月均价写进来
     abc:     { at: 'site', path: '04_ABC Count' },     // 一个基地一个文件夹：A_Count.xlsx / B_Count.xlsx / C_Count.xlsx / ERP Stock/
     pfep:    { at: 'site', path: '05_PFEP' },          // 一个基地一个文件夹，里面一个 PFEP 表
   },
@@ -542,7 +544,7 @@ function tender(wb, mxDest) {
   return periods.sort((a, b) => byKey(a.key, b.key));
 }
 
-/* ⑤ SCFI 市场指数：Weekly 周度 → 每个指数每月 40 尺美元均值（只有 20 尺的那周按同指数 40/20 实测比例换算）；Lanes 对照 → 哪条线比哪个指数 */
+/* ⑤ 市场指数（目前是 SCFI）：Weekly 周度 → 每个指数每月 40 尺美元均值（只有 20 尺的那周按同指数 40/20 实测比例换算）；Lanes 对照 → 哪条线比哪个指数 */
 function scfi(wb) {
   const [w, l] = wb.SheetNames.slice(0, 2).map(n => rowsOf(wb.Sheets[n]));
   const wk = {}, avg = a => a.reduce((s, x) => s + x, 0) / a.length;
@@ -639,11 +641,13 @@ async function loadAll(log) {
   log('读取月度汇总、海运竞标、ABC 盘点、PFEP…');
   const tol = settings.abcTol || { A: 0.01, B: 0.02, C: 0.05 }, metaAll = settings.abcSites || {}, pm = settings.pfepSites || {};
   const notFound = p => Object.assign(new Error('找不到 ' + p), { status: 404 });
-  const [mon, tp, oil, tenderUrl, abc, sites, sc] = await Promise.all([
+  const [mon, tp, mk, tenderUrl, abc, sites, sc] = await Promise.all([
     tryRun('月度汇总', async () => { const bs = await Promise.all(F.monthly.map(f => Store.bytes(f)));
       bs.forEach((b, i) => { if (!b) throw notFound(F.monthly[i].path); }); return monthly(bs.map(readBook)); }, { plants: {}, fx: {} }),
     tryRun('海运竞标', async () => { const b = await Store.bytes(F.tender); if (!b) throw notFound(F.tender.path); return tender(readBook(b), settings.mxDestLocal); }, []),
-    tryRun('原油价格', () => Store.json(F.oil), null).then(x => x || {}),
+    // 油价：先读和网页放在一起的 data/market.json（GitHub 每天更新）；读不到再读 SharePoint 的 oil.json
+    fetch(CFG.market, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
+      .then(async m => m && m.oil ? m : { oil: (await tryRun('原油价格', () => Store.json(F.oil), null)) || {} }),
     Store.webUrl(F.tender),
     tryRun('ABC 盘点', async () => {
       const dirs = ((await Store.list(F.abc)) || []).filter(x => x.folder).map(x => x.name);
@@ -662,9 +666,9 @@ async function loadAll(log) {
       (settings.pfepExpect || []).filter(c => !out.some(s => s.code === c)).forEach(c => out.unshift({ code: c, plant: c, zh: c, en: c, kind: 'pilot' }));
       return out;
     }, []),
-    tryRun('SCFI 指数', async () => { const b = await Store.bytes(F.scfi); if (!b) throw notFound(F.scfi.path); return scfi(readBook(b)); }, null),
+    tryRun('市场指数', async () => { const b = await Store.bytes(F.scfi); if (!b) throw notFound(F.scfi.path); return scfi(readBook(b)); }, null),
   ]);
-  return { generated: ymd(new Date()), fx: mon.fx, plants: mon.plants, tender: tp, oil, tenderUrl: tenderUrl ? tenderUrl + (tenderUrl.includes('?') ? '&' : '?') + 'web=1' : null,
+  return { generated: ymd(new Date()), fx: mon.fx, plants: mon.plants, tender: tp, oil: mk.oil || {}, sse: mk.sse || null, tenderUrl: tenderUrl ? tenderUrl + (tenderUrl.includes('?') ? '&' : '?') + 'web=1' : null,
     abc, sites, warn, mxDest: settings.mxDestLocal || null, scfi: sc, logos: { ai: window.LOGO_AI } };
 }
 
@@ -1019,7 +1023,7 @@ function spendMonth(m){
     (p.np||[]).forEach(u=>{ const x=pa[u.plant]; if(x&&x[1]) add(u.plant,u.hq/n,x[0]/x[1]); }); });
   return r;
 }
-const IDXEN={'欧洲基本港':'Europe','地中海基本港':'Mediterranean','美东基本港':'US East Coast'};
+const IDXEN={'SCFI 欧洲基本港':'SCFI Europe','SCFI 地中海基本港':'SCFI Mediterranean','SCFI 美东基本港':'SCFI US East Coast'};
 function corr(a,b){ const n=a.length; if(n<4) return null; const ma=a.reduce((s,v)=>s+v,0)/n, mb=b.reduce((s,v)=>s+v,0)/n; let c=0,va=0,vb=0; for(let i=0;i<n;i++){c+=(a[i]-ma)*(b[i]-mb);va+=(a[i]-ma)**2;vb+=(b[i]-mb)**2;} return va&&vb?c/Math.sqrt(va*vb):null; }
 function slope(x,y){ const n=x.length, mx=x.reduce((s,v)=>s+v,0)/n, my=y.reduce((s,v)=>s+v,0)/n; let c=0,v=0; for(let i=0;i<n;i++){c+=(x[i]-mx)*(y[i]-my);v+=(x[i]-mx)**2;} return v?c/v:null; }
 
@@ -1035,134 +1039,66 @@ function pgTender(){
   const sg=(v,d=0)=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:d});
   const sgp=(v,d=0)=>v==null?'–':(v>0?'+':v<0?'−':'')+pct(Math.abs(v),d);
 
-  // ① 涨价拆解：本期 vs 对比月（去年同月，没有就用最早一个月）
-  const mE=ms[fi], cand=(+mE.slice(0,4)-1)+mE.slice(4), mB=LM[cand]&&Object.keys(LM[cand]).length?cand:ms.find(m=>Object.keys(LM[m]).length);
-  const gE=LM[mE], gB=LM[mB], aE=wAvg(gE), aB=wAvg(gB), dA=aE-aB;
-  const common=Object.keys(gE).filter(k=>gB[k]), qC=common.reduce((s,k)=>s+gE[k].hq,0);
-  const eff=f=>qC?common.reduce((s,k)=>s+gE[k].hq*(gE[k][f]-gB[k][f]),0)/qC:0;
-  const eSea=eff('sea'), eOl=eff('ol'), eDl=eff('dl'), eMix=dA-eSea-eOl-eDl;
-  // ② 各基地对均价变化的贡献：份额 × 均价 的变化，合计正好等于总变化
-  const qE=Object.values(gE).reduce((s,x)=>s+x.hq,0), qB=Object.values(gB).reduce((s,x)=>s+x.hq,0);
-  const plants=[...new Set([...Object.values(gE),...Object.values(gB)].map(x=>x.plant))];
-  const contrib=plants.map(c=>{ const se=Object.values(gE).filter(x=>x.plant===c), sb=Object.values(gB).filter(x=>x.plant===c);
-    const hE=se.reduce((s,x)=>s+x.hq,0), hB=sb.reduce((s,x)=>s+x.hq,0);
-    return {c, v:(hE?hE/qE*wAvg(gE,'total',x=>x.plant===c):0)-(hB?hB/qB*wAvg(gB,'total',x=>x.plant===c):0), aE:hE?wAvg(gE,'total',x=>x.plant===c):null, aB:hB?wAvg(gB,'total',x=>x.plant===c):null}; })
-    .sort((a,b)=>b.v-a.v);
-  // ③ 运价与油价的滞后关系：运价对比 0–4 个月前的油价
-  const lags=[0,1,2,3,4].map(k=>{ const x=[],y=[]; ms.forEach((m,i)=>{ if(i-k>=0&&fr[i]!=null&&oil[i-k]!=null){ x.push(oil[i-k]); y.push(fr[i]); } }); return {k, r:corr(x,y), n:x.length, el:x.length>=4?slope(x.map(Math.log),y.map(Math.log)):null}; });
-  const best=lags.filter(l=>l.r!=null).sort((a,b)=>b.r-a.r)[0];
-
   const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div><div class="cs">${sub}</div></div>${right?`<div class="cv">${right}</div>`:''}</div>`;
   const link=D.tenderUrl?`<a class="xl" href="${D.tenderUrl}" target="_blank" rel="noopener">${T('具体航线数据：Shipping Tender Info Summary','Lane details: Shipping Tender Info Summary')} ↗</a>`:'';
   const note=T((D.mxDest?`墨西哥目的港本地费按 ${num(D.mxDest)} USD/柜计 · `:'')+'每柜均价不含 AISH',(D.mxDest?`Mexico destination local at ${num(D.mxDest)} USD · `:'')+'per-HQ40 averages excl. AISH');
   const mon=m=>S.lang==='zh'?(+m.slice(5))+'月':MON[+m.slice(5)-1].slice(0,3), mrg=a=>!a.length?'':a.length===1?mon(a[0]):(S.lang==='zh'?(+a[0].slice(5))+'–'+mon(a[a.length-1]):mon(a[0])+'–'+mon(a[a.length-1]));
 
-  // ④ 海运费总额：今年 1 月到截至月；和去年同期比（两年都有招标数据的月份），差额拆成运价、柜量两部分
+  // ① 海运费总额：今年 1 月到截至月；和去年同期比只用两年都有招标数据的月份
   const Y=+end.slice(0,4), ytd=monthsBetween(Y+'-01',end), ly=m=>(Y-1)+m.slice(4), SP={};
   monthsBetween((Y-1)+'-01',end).forEach(m=>SP[m]=spendMonth(m));
   const sm=(a,f)=>a.reduce((s,m)=>s+f(m),0), ytdS=sm(ytd,m=>SP[m].s), ytdQ=sm(ytd,m=>SP[m].q);
   const ytdH=ytd.filter(m=>SP[m].q>0), ytdLab=T(`${Y} 年 ${mrg(ytdH)}`,`${mrg(ytdH)} ${Y}`);
   const cmp=ytd.filter(m=>SP[m].q>0&&SP[ly(m)].q>0), s1=sm(cmp,m=>SP[m].s), s0=sm(cmp,m=>SP[ly(m)].s);
-  // 按基地拆：同一基地每柜价变化 × 今年柜量 = 运价影响；柜量变化 × 去年每柜价 = 柜量影响（只有一年有的基地全算柜量）；两项合计 = 总差额
-  const pv={}; cmp.forEach(m=>[[SP[m],1],[SP[ly(m)],0]].forEach(([r,k])=>Object.entries(r.by).forEach(([c,x])=>{ const o=pv[c]||(pv[c]={s:[0,0],q:[0,0]}); o.s[k]+=x.s; o.q[k]+=x.q; })));
-  let eP=0,eV=0; Object.values(pv).forEach(o=>{ if(o.q[0]>0&&o.q[1]>0){ const P1=o.s[1]/o.q[1], P0=o.s[0]/o.q[0]; eP+=(P1-P0)*o.q[1]; eV+=(o.q[1]-o.q[0])*P0; } else eV+=o.s[1]-o.s[0]; });
-  const byP={}; ytd.forEach(m=>Object.entries(SP[m].by).forEach(([c,x])=>{ const o=byP[c]||(byP[c]={s:0,q:0}); o.s+=x.s; o.q+=x.q; }));
-  const bp=Object.entries(byP).map(([c,o])=>({c,...o})).filter(o=>o.s>0).sort((a,b)=>a.s-b.s);
 
-  // ⑤ 中标价 vs 市场指数：招标表「海运费」（港到港）按柜量加权 vs 上航所 SCFI 同月均值（40 尺）
+  // ② 中标价 vs 市场指数：招标表「海运费」（港到港）按柜量加权 vs 指数同月均值（40 尺）；航线和顺序按指数表 Lanes 页
   const SC=D.scfi, has=(a,b)=>!b||String(a||'').toLowerCase().includes(String(b).toLowerCase());
   const ourSea=(L,m)=>{ let q=0,s=0; TP.filter(p=>pMs(p).includes(m)).forEach(p=>{ const n=pMs(p).length; p.lanes.forEach(l=>{ if(!l.hq||l.sea==null||!has(l.pol,L.pol)||!has(l.pod,L.pod)||!has(l.cons,L.cons)) return; q+=l.hq/n; s+=l.hq/n*l.sea; }); }); return q?{v:s/q,q}:null; };
   const SL=(SC&&SC.lanes||[]).map(L=>{ const I=(SC.idx||{})[L.idx]||{}, m12=ms.slice(-12);
     let a=0,b=0; ytd.forEach(m=>{ const o=ourSea(L,m), x=I[m]; if(o&&x){ a+=o.q*o.v; b+=o.q*x; } });
     return {...L,m12,ours:m12.map(m=>{ const o=ourSea(L,m); return o?Math.round(o.v):null; }),iv:m12.map(m=>I[m]??null),gap:b?a/b-1:null,usd:a-b}; });
   const idxN=i=>S.lang==='zh'?i:(IDXEN[i]||i);
-  let h=`<div class="sech"><span>${T('海运费总额','Sea freight spend')}</span><span class="lab">${note}${link?' · '+link:''}</span></div>
-  <div class="g3">
+  // 上航所已经发布、表里还没录的期数（发布日期来自 GitHub 每天取的 data/market.json）
+  const lagN=SC&&SC.last&&D.sse&&D.sse.date>SC.last?Math.round((new Date(D.sse.date)-new Date(SC.last))/6048e5):0;
+  const lagTip=lagN?` · <b class="lagtip">${T(`上航所已发布到 ${D.sse.date}，表里还差 ${lagN} 期`,`SSE has published up to ${D.sse.date}; ${lagN} week(s) not entered yet`)}</b>`:'';
+  let h=`<div class="sech"><span>${T('海运费与运价','Spend and rates')}</span><span class="lab">${note}${link?' · '+link:''}</span></div>
+  <div class="grid2">
     <div class="card bigc">${head(T('每月海运费','Monthly spend'),T(`${Y} 对比 ${Y-1} · 招标柜量 × 中标总价（门到门）`,`${Y} vs ${Y-1} · tender volume × awarded total (door to door)`),
-      `<b>${money(ytdS)}</b><em style="color:var(--ink2)">USD · ${ytdLab} · ${num(ytdQ,0)} ${T('柜','HQ40')}</em>`)}<div id="s1" class="chart" style="height:300px"></div></div>
-    <div class="card bigc">${head(T('和去年同期比：运价 vs 柜量','vs last year: price vs volume'),cmp.length?T(`${mrg(cmp)} · 同一基地每柜价变化 × 今年柜量 = 运价影响，其余为柜量影响`,`${mrg(cmp)} · price change per plant × this year's volume; rest = volume`):T(`${Y-1} 年同期没有招标数据`,`No tender data for the same months of ${Y-1}`),
-      cmp.length?`<b style="color:${s1>=s0?'var(--crit)':'var(--good)'}">${s1>=s0?'+':'−'}${money(Math.abs(s1-s0))}</b><em style="color:var(--ink2)">USD · ${T('较去年同期','vs last year')} ${sgp(s1/s0-1)}</em>`:'')}<div id="s2" class="chart" style="height:300px"></div></div>
-    <div class="card bigc">${head(T('各基地海运费','Spend by plant'),T(`${ytdLab} · USD · 占比`,`${ytdLab} · USD · share`))}<div id="s3" class="chart" style="height:300px"></div></div>
+      `<b>${money(ytdS)}</b><em style="color:var(--ink2)">USD · ${ytdLab} · ${num(ytdQ,0)} ${T('柜','HQ40')}${cmp.length?T(` · ${mrg(cmp)}较 ${Y-1} 年 ${sgp(s1/s0-1)}`,` · ${mrg(cmp)} vs ${Y-1} ${sgp(s1/s0-1)}`):''}</em>`)}<div id="s1" class="chart" style="height:300px"></div></div>
+    <div class="card bigc">${head(T('每柜总价 vs 原油价格','Freight per HQ40 vs crude oil'),T(`以 ${b0<0?'–':ml(ms[b0])} = 100 · 原油为布伦特月均价 · 鼠标停在点上看实际值`,`${b0<0?'–':ml(ms[b0])} = 100 · Brent monthly average · hover for actual values`),
+      `<b>${fi<0?'–':num(fr[fi])} USD</b><em style="color:var(--ink2)">${T('布伦特','Brent')} ${oi<0?'–':oil[oi].toFixed(1)} USD/${T('桶','bbl')} · ${oi<0?'':ml(ms[oi])}</em>`)}<div id="t1" class="chart" style="height:300px"></div></div>
   </div>
-  <div class="sech"><span>${T('中标价 vs 市场指数','Awarded rate vs market index')}</span><span class="lab">${SC?T(`招标表海运费（港到港）· USD/40 尺 · 上航所 SCFI 当月均值，只有 20 尺的周按实测比例折 40 尺 · 指数更新到 ${SC.last||'–'}`,`Tender sea freight (port to port) · USD/40ft · SSE SCFI monthly mean · index up to ${SC.last||'–'}`):''}</span></div>
-  ${SL.length?`<div class="g3">`+SL.map((L,j)=>`<div class="card bigc">${head(esc(L.name),T(`对比 SCFI ${esc(L.idx)}`,`vs SCFI ${esc(idxN(L.idx))}`)+(L.gap==null?'':T(` · 柜量×差额 ${sg(L.usd)} USD`,` · volume × gap ${sg(L.usd)} USD`)),
+  <div class="sech"><span>${T('中标价 vs 市场指数','Awarded rate vs market index')}</span><span class="lab">${SC?T(`招标表海运费（港到港）· USD/40 尺 · 指数取当月各期均值，只有 20 尺的周按实测比例折 40 尺 · 指数更新到 ${SC.last||'–'}`,`Tender sea freight (port to port) · USD/40ft · index = monthly mean · up to ${SC.last||'–'}`)+lagTip:''}</span></div>
+  ${SL.length?`<div class="g3">`+SL.map((L,j)=>`<div class="card bigc">${head(esc(L.name),T(`对比 ${esc(L.idx)}`,`vs ${esc(idxN(L.idx))}`)+(L.gap==null?'':T(` · 柜量×差额 ${sg(L.usd)} USD`,` · volume × gap ${sg(L.usd)} USD`)),
       L.gap==null?'':`<b style="color:${L.gap>0?'var(--crit)':'var(--good)'}">${sgp(L.gap)}</b><em style="color:var(--ink2)">${T(`${Y} 年加权，${L.gap>0?'高于':'低于'}指数`,`${Y} weighted vs index`)}</em>`)}<div id="sc${j}" class="chart" style="height:260px"></div></div>`).join('')+`</div>`
-    :`<div class="card"><span class="lab">${T('还读不到 SCFI 指数表（SharePoint：02_Platform Settings/SCFI Index.xlsx）','SCFI index file not found (02_Platform Settings/SCFI Index.xlsx)')}</span></div>`}
-  <div class="sech"><span>${T('均价变化来源','Drivers of the change')}</span><span class="lab">${ml(mB)} → ${ml(mE)} · USD/HQ40</span></div>
-  <div class="grid2 g2b">
-    <div class="card bigc">${head(T('均价变化拆解','What moved the average'),T(`${ml(mB)} → ${ml(mE)} · USD/HQ40 · 费用项按两期都有的航线比较，其余归入结构变化`,`${ml(mB)} → ${ml(mE)} · USD/HQ40 · components on like-for-like lanes; rest = mix`))}<div id="t3" class="chart" style="height:320px"></div></div>
-    <div class="card bigc">${head(T('各基地对均价变化的贡献','Contribution by plant'),T(`${ml(mB)} → ${ml(mE)} · USD/HQ40 · 各基地合计 = 总变化 ${sg(dA)}`,`${ml(mB)} → ${ml(mE)} · sums to total ${sg(dA)}`))}<div id="t4" class="chart" style="height:320px"></div></div>
-  </div>`;
-  // 各基地过去 12 个月走势（保留）
+    :`<div class="card"><span class="lab">${T('还读不到市场指数表（SharePoint：02_Platform Settings/Market Index.xlsx）','Market index file not found (02_Platform Settings/Market Index.xlsx)')}</span></div>`}
+  `;
+  // ③ 各基地过去 12 个月走势
   const m12=ms.slice(-12), order=[...OV_CODES,'AIUS'];
   const per=[...new Set(TP.flatMap(p=>p.lanes.map(l=>l.plant)))].filter(c=>c!=='AISH').sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b)))
     .map(c=>{ const v=m12.map(m=>wAvg(LM[m],'total',x=>x.plant===c)), li=lastI(v), f=v.findIndex(x=>x!=null); return {c,v,last:li<0?null:v[li],chg:li>f&&f>=0?v[li]/v[f]-1:null}; }).filter(r=>r.last!=null);
   h+=`<div class="sech"><span>${T('各基地每柜总价 · 过去 12 个月','Total per HQ40 by plant · last 12 months')}</span><span class="lab">${T('按收货工厂 · USD/HQ40','By consignee plant · USD/HQ40')}</span></div>
   <div class="tg" style="--tgc:${per.length%4&&per.length%3===0?3:4}">`+per.map((r,j)=>`<div class="card tc"><div class="tch"><div><b>${r.c}</b><span>${pname(r.c)||''}</span></div><div class="tcv"><b>${num(r.last)}</b><em style="color:${r.chg==null?'var(--ink2)':r.chg>0?'var(--crit)':'var(--good)'}">${r.chg==null?'':(r.chg>0?'▲ ':'▼ ')+pct(Math.abs(r.chg),0)+' '+T('12 个月','12 mo')}</em></div></div><div id="tp${j}" class="chart" style="height:150px"></div></div>`).join('')+`</div>`;
 
-  h+=`<div class="sech"><span>${T('参考：运价与油价','Reference: freight vs oil')}</span><span class="lab">${T('每柜总价按柜量加权，不含 AISH','HQ40-weighted, excl. AISH')}</span></div>
-  <div class="grid2 g2b">
-    <div class="card bigc">${head(T('每柜总价 vs 原油价格','Freight per HQ40 vs crude oil'),T(`以 ${b0<0?'–':ml(ms[b0])} = 100 · 原油为布伦特月均价 · 鼠标停在点上看实际值`,`${b0<0?'–':ml(ms[b0])} = 100 · Brent monthly average · hover for actual values`),
-      `<b>${fi<0?'–':num(fr[fi])} USD</b><em style="color:var(--ink2)">${T('布伦特','Brent')} ${oi<0?'–':oil[oi].toFixed(1)} USD/${T('桶','bbl')} · ${oi<0?'':ml(ms[oi])}</em>`)}<div id="t1" class="chart" style="height:320px"></div></div>
-    <div class="card bigc">${head(T('运价与油价的滞后相关','Freight–oil lag correlation'),T('运价与 N 个月前油价的相关系数，越接近 1 走势越像','Correlation of freight with oil N months earlier'))}<div id="t2" class="chart" style="height:320px"></div></div>
-  </div>`;
-
   return [h,()=>{
-    const up=css('--gaugeBad'), dn=css('--good'), tot=css('--accent2');
+    const tot=css('--accent2');
     let b=base();
     // 每月海运费
     yoyChart('s1',Y,m=>SP[m]&&SP[m].q?SP[m].s:null,v=>num(v)+' USD',v=>money(v),null,null,tot,end);
-    // 和去年同期比：运价 / 柜量
-    if(cmp.length){ const st=[[String(Y-1),s0,'t'],[T('运价','Price'),eP],[T('柜量','Volume'),eV],[String(Y),s1,'t']];
-      let run=0; const bv=[], vv=[];
-      st.forEach(([n,v,k])=>{ if(k){ bv.push(0); vv.push({value:v,itemStyle:{color:tot,borderRadius:[4,4,0,0]}}); run=v; } else { bv.push(v>=0?run:run+v); vv.push({value:Math.abs(v),itemStyle:{color:v>=0?up:dn,borderRadius:[3,3,3,3]}}); run+=v; } });
-      b=base();
-      mk('s2',{...b,grid:{...b.grid,top:24,left:4,right:8},tooltip:{...b.tooltip,trigger:'item',formatter:o=>{const s=st[o.dataIndex];return `${s[0]}${s[2]?' '+mrg(cmp):''}：${s[2]?num(s[1]):sg(s[1])} USD`;}},
-        xAxis:{...b.xAxis,data:st.map(s=>s[0]),axisLabel:{...b.xAxis.axisLabel,interval:0,fontSize:12}},yAxis:{...b.yAxis,axisLabel:{...b.yAxis.axisLabel,formatter:v=>money(v)}},
-        series:[{type:'bar',stack:'w',silent:true,itemStyle:{color:'transparent'},data:bv},
-          {type:'bar',stack:'w',barWidth:'46%',data:vv,label:{show:true,position:'top',color:css('--ink2'),fontSize:11,formatter:o=>{const s=st[o.dataIndex];return s[2]?money(s[1]):(s[1]>=0?'+':'−')+money(Math.abs(s[1]));}}}]}); }
-    // 各基地海运费
-    b=base();
-    mk('s3',{...b,grid:{left:4,right:92,top:6,bottom:4,containLabel:true},tooltip:{...b.tooltip,trigger:'item',formatter:o=>{const x=bp[o.dataIndex];return `<b>${x.c}</b> ${pname(x.c)||''}<br>${num(x.s)} USD · ${pct(x.s/ytdS,0)}<br>${num(x.q,1)} ${T('柜','HQ40')} · ${T('每柜','per HQ40')} ${num(x.s/x.q)} USD`;}},
-      xAxis:{type:'value',axisLabel:{color:css('--muted'),fontSize:10,formatter:v=>money(v)},splitLine:{lineStyle:{color:css('--grid')}}},
-      yAxis:{type:'category',data:bp.map(x=>x.c),axisTick:{show:false},axisLine:{lineStyle:{color:css('--axis')}},axisLabel:{color:css('--ink2'),fontSize:12}},
-      series:[{type:'bar',barWidth:14,data:bp.map(x=>({value:Math.round(x.s),itemStyle:{color:tot,borderRadius:[0,3,3,0]}})),label:{show:true,position:'right',color:css('--ink2'),fontSize:11,formatter:o=>money(o.value)+' · '+pct(o.value/ytdS,0)}}]});
-    // 中标价 vs SCFI
+    // 中标价 vs 市场指数
     SL.forEach((L,j)=>{ const b=base(), gc=css('--muted');
       mk('sc'+j,{...b,grid:{...b.grid,top:34,left:4,right:12},legend:{top:0,left:0,icon:'roundRect',itemWidth:18,itemHeight:3,itemGap:16,textStyle:{color:css('--ink2'),fontSize:12}},
-        tooltip:{...b.tooltip,formatter:ps=>{ const i=ps[0].dataIndex, o=L.ours[i], x=L.iv[i]; return `<b>${ml(L.m12[i])}</b><br><span style="color:${tot}">●</span> ${T('中标海运费','Awarded sea freight')}：${o==null?'–':num(o)+' USD'}<br><span style="color:${gc}">●</span> SCFI：${x==null?'–':num(x)+' USD'}${o!=null&&x?`<br>${T('差额','Gap')} ${sgp(o/x-1)}`:''}`; }},
+        tooltip:{...b.tooltip,formatter:ps=>{ const i=ps[0].dataIndex, o=L.ours[i], x=L.iv[i]; return `<b>${ml(L.m12[i])}</b><br><span style="color:${tot}">●</span> ${T('中标海运费','Awarded sea freight')}：${o==null?'–':num(o)+' USD'}<br><span style="color:${gc}">●</span> ${esc(idxN(L.idx))}：${x==null?'–':num(x)+' USD'}${o!=null&&x?`<br>${T('差额','Gap')} ${sgp(o/x-1)}`:''}`; }},
         xAxis:{...b.xAxis,boundaryGap:false,data:L.m12,axisLabel:{...b.xAxis.axisLabel,fontSize:10,interval:1,formatter:mon}},
         yAxis:{...b.yAxis,scale:true,splitNumber:4,axisLabel:{...b.yAxis.axisLabel,fontSize:10,formatter:v=>(v/1000)+'k'}},
         series:[line(T('中标海运费','Awarded'),L.ours,tot,{connectNulls:true,z:3}),
-          line('SCFI',L.iv,gc,{connectNulls:true,lineStyle:{width:2,color:gc,type:'dashed'}})]}); });
+          line(T('市场指数','Index'),L.iv,gc,{connectNulls:true,lineStyle:{width:2,color:gc,type:'dashed'}})]}); });
     b=base();
     mk('t1',{...b,grid:{...b.grid,top:36,left:4,right:16},legend:{top:0,left:0,icon:'roundRect',itemWidth:18,itemHeight:3,itemGap:20,textStyle:{color:css('--ink2'),fontSize:12}},
       tooltip:{...b.tooltip,formatter:ps=>{ const i=ps[0].dataIndex; return `<b>${ml(ms[i])}</b><br><span style="color:${tot}">●</span> ${T('每柜总价','Per HQ40')}：${fr[i]==null?'–':num(fr[i])+' USD'}<br><span style="color:${css('--s4')}">●</span> ${T('布伦特','Brent')}：${oil[i]==null?'–':oil[i].toFixed(1)+' USD/'+T('桶','bbl')}`; }},
       xAxis:{...b.xAxis,boundaryGap:false,data:ms,axisLabel:{...b.xAxis.axisLabel,interval:0,fontSize:10,formatter:m=>(+m.slice(5)===1||m===ms[0]?m.slice(2,4)+'.':'')+(S.lang==='zh'?(+m.slice(5))+'月':MON[+m.slice(5)-1].slice(0,3))}},
       yAxis:{...b.yAxis,scale:true,axisLabel:{...b.yAxis.axisLabel,formatter:v=>Math.round(v)}},
       series:[line(T('每柜总价','Per HQ40'),ms.map((m,i)=>idx(fr,i)),tot,{connectNulls:true,z:3}),line(T('布伦特原油','Brent'),ms.map((m,i)=>idx(oil,i)),css('--s4'),{connectNulls:true})]});
-    b=base();
-    mk('t2',{...b,grid:{...b.grid,top:24,left:4,right:8},tooltip:{...b.tooltip,trigger:'item',formatter:o=>{const l=lags[o.dataIndex];return `${T('滞后','Lag')} ${l.k} ${T('个月','mo')}：r = ${l.r==null?'–':l.r.toFixed(2)}（${l.n} ${T('个月数据','months')}）`;}},
-      xAxis:{...b.xAxis,data:lags.map(l=>l.k),axisLabel:{...b.xAxis.axisLabel,formatter:k=>T(k==0?'同月':k+' 个月前',k==0?'Same':k+' mo')}},
-      yAxis:{...b.yAxis,min:lags.some(l=>l.r!=null&&l.r<0)?-1:0,max:1,interval:lags.some(l=>l.r!=null&&l.r<0)?.5:.25,axisLabel:{...b.yAxis.axisLabel,formatter:v=>v.toFixed(1)}},
-      series:[{type:'bar',barWidth:'45%',data:lags.map(l=>({value:l.r==null?null:+l.r.toFixed(2),itemStyle:{color:best&&l.k===best.k?tot:css('--axis'),borderRadius:l.r>=0?[4,4,0,0]:[0,0,4,4]}})),
-        label:{show:true,position:'top',color:css('--ink2'),fontSize:11,formatter:o=>o.value==null?'':o.value.toFixed(2)}}]});
-    // 瀑布图
-    const steps=[[ml(mB),aB,'t'],[T('海运费','Sea'),eSea],[T('起运港本地费','Origin local'),eOl],[T('目的港本地费','Dest. local'),eDl],[T('结构变化','Mix'),eMix],[ml(mE),aE,'t']];
-    let run=0; const baseV=[], val=[];
-    steps.forEach(([n,v,t])=>{ if(t){ baseV.push(0); val.push({value:v,itemStyle:{color:tot,borderRadius:[4,4,0,0]}}); run=v; } else { const lo=v>=0?run:run+v; baseV.push(lo); val.push({value:Math.abs(v),raw:v,itemStyle:{color:v>=0?up:dn,borderRadius:[3,3,3,3]}}); run+=v; } });
-    b=base();
-    mk('t3',{...b,grid:{...b.grid,top:24,left:4,right:8},tooltip:{...b.tooltip,trigger:'item',formatter:o=>{const s=steps[o.dataIndex];return `${s[0]}：${s[2]?num(s[1])+' USD':sg(s[1])+' USD'}`;}},
-      xAxis:{...b.xAxis,data:steps.map(s=>s[0]),axisLabel:{...b.xAxis.axisLabel,interval:0,fontSize:11}},yAxis:{...b.yAxis,axisLabel:{...b.yAxis.axisLabel,formatter:v=>(v/1000)+'k'}},
-      series:[{type:'bar',stack:'w',silent:true,itemStyle:{color:'transparent'},data:baseV},
-        {type:'bar',stack:'w',barWidth:'48%',data:val,label:{show:true,position:'top',color:css('--ink2'),fontSize:11,formatter:o=>{const s=steps[o.dataIndex];return s[2]?num(s[1]):sg(s[1]);}}}]});
-    // 各基地贡献
-    const cs=contrib.slice().reverse();
-    b=base();
-    mk('t4',{...b,grid:{left:4,right:56,top:6,bottom:4,containLabel:true},tooltip:{...b.tooltip,trigger:'item',formatter:o=>{const x=cs[o.dataIndex];return `<b>${x.c}</b>：${sg(x.v)} USD/${T('柜','HQ40')}<br>${T('该基地均价','Plant avg')} ${x.aB==null?'–':num(x.aB)} → ${x.aE==null?'–':num(x.aE)}`;}},
-      xAxis:{type:'value',axisLabel:{color:css('--muted'),fontSize:10},splitLine:{lineStyle:{color:css('--grid')}}},
-      yAxis:{type:'category',data:cs.map(x=>x.c),axisTick:{show:false},axisLine:{lineStyle:{color:css('--axis')}},axisLabel:{color:css('--ink2'),fontSize:12}},
-      series:[{type:'bar',barWidth:14,data:cs.map(x=>({value:Math.round(x.v),itemStyle:{color:x.v>=0?up:dn,borderRadius:x.v>=0?[0,3,3,0]:[3,0,0,3]}})),label:{show:true,position:'right',color:css('--ink2'),fontSize:11,formatter:o=>sg(o.value)}}]});
     per.forEach((r,j)=>{ const b=base(), li=lastI(r.v);
       mk('tp'+j,{...b,grid:{left:4,right:8,top:18,bottom:2,containLabel:true},tooltip:{...b.tooltip,valueFormatter:v=>v==null?'–':num(v)+' USD'},
         xAxis:{...b.xAxis,boundaryGap:false,data:m12,axisLabel:{...b.xAxis.axisLabel,fontSize:10,interval:2,formatter:m=>S.lang==='zh'?(+m.slice(5))+'月':MON[+m.slice(5)-1].slice(0,3)}},
