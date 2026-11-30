@@ -12,7 +12,7 @@ jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: 取油价和 SCFI 发布日期
         run: python3 scripts/fetch_market.py
       - name: 有变化就提交，并让网页重新发布
