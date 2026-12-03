@@ -336,7 +336,7 @@ const CFG = {
     settings:{ at: 'site', path: '02_Platform Settings/settings.json' },   // 业务参数（墨西哥目的港费、ABC 容差、基地名单），不放进网页代码
     oil:     { at: 'site', path: '02_Platform Settings/oil.json' },        // 备用：GitHub 上的 data/market.json 读不到时才用
     scfi:    { at: 'site', path: '02_Platform Settings/Market Index.xlsx' },  // 市场指数周度（目前是 SCFI 美东/地中海/欧洲）+ 航线对照，每周手动追加        // Mac 每天从 FRED 取布伦特月均价写进来
-    abc:     { at: 'site', path: '04_ABC Count' },     // 一个基地一个文件夹：A_Count.xlsx / B_Count.xlsx / C_Count.xlsx / ERP Stock/
+    abc:     { at: 'site', path: '04_ABC Count' },     // 一个基地一个文件夹：ABC_Count.xlsx（没有它才读旧版 A/B/C_Count.xlsx）/ ERP Stock/
     pfep:    { at: 'site', path: '05_PFEP' },          // 一个基地一个文件夹，里面一个 PFEP 表
   },
 };
@@ -565,7 +565,58 @@ function scfi(wb) {
     ratio: Object.fromEntries(Object.entries(ratio).map(([i, v]) => [i, Math.round(v * 1000) / 1000])), last };
 }
 
-/* ④ ABC 盘点：基地文件夹里的 A/B/C 三个表 + ERP库存/ 里的实时库存导出 */
+/* ④ ABC 盘点：基地文件夹里的 ABC_Count.xlsx（分类页 + A/B/C 三页，2026-12 起）；没有它就读旧版 A/B/C_Count 三个表；ERP Stock/ 里是实时库存导出 */
+const isoDay = v => v instanceof Date ? ymd(v)
+  : typeof v === 'number' && v > 40000 && v < 80000 ? ymd(new Date(Math.round((v - 25569) * 864e5) + new Date().getTimezoneOffset() * 6e4))   // 没按日期格式存的日期序号
+  : typeof v === 'string' && /^\d{4}-\d{1,2}-\d{1,2}/.test(v.trim()) ? v.trim().slice(0, 10).replace(/-(\d)(?=-|$)/g, '-0$1') : null;
+/* 盘点频次：分类页「Count frequency」下拉的文字 → day / week / 2week / month / quarter（中英两种模版都认） */
+const freqCode = v => { const s = String(v || '').toLowerCase();
+  return /quarter|季度/.test(s) ? 'quarter' : /month|每月/.test(s) ? 'month' : /2 weeks|两周/.test(s) ? '2week' : /week|每周/.test(s) ? 'week' : /day|每天/.test(s) ? 'day' : null; };
+/* 工作簿里的名称（HQ_Approved、FREQ_A…）→ 所在页和那一格的值 */
+function nameCell(wb, n) {
+  const x = ((wb.Workbook || {}).Names || []).find(d => d.Name === n && d.Sheet == null); if (!x) return null;
+  const m = String(x.Ref).match(/^'?(.+?)'?!\$?([A-Z]+)\$?(\d+)$/); if (!m) return null;
+  const sh = m[1].replace(/''/g, "'"), c = (wb.Sheets[sh] || {})[m[2] + m[3]];
+  return { sheet: sh, v: c ? c.v ?? null : null };
+}
+/* 新版 ABC_Count.xlsx：分类页按 E 列公式的同一个规则编号（A 列有件号、D 列有分类才算，A-1、A-2…；▼ 标题行 D 列是空的），
+   盘点页第 k 行 = 「类别-k」；第 1 行每两列一个日期（总部按频次预排），下面是原材料仓、WIP 两列实盘数 */
+function abcV2(wb, snaps, price) {
+  const ap = nameCell(wb, 'HQ_Approved'), cn = ap && wb.Sheets[ap.sheet] ? ap.sheet : wb.SheetNames[0];
+  const last = snaps.length ? snaps[snaps.length - 1][1] : {}, key = {}, seq = {}, parts = [];
+  let unc = 0;
+  rowsOf(wb.Sheets[cn]).slice(1).forEach(r => {
+    if (r[0] == null || r[0] === '') return;
+    const pn = String(r[0]).trim();
+    if (r[3] == null || r[3] === '') { if (!pn.startsWith('▼')) unc++; return; }
+    const c = String(r[3]).toUpperCase(); seq[c] = (seq[c] || 0) + 1;     // 和 Excel 的 COUNTIFS 一样不分大小写
+    if (!'ABC'.includes(c) || c.length !== 1) return;
+    const e = last[pn];
+    key[c + '-' + seq[c]] = parts.length;
+    parts.push([pn, String(r[1] ?? '').trim() || (e ? e[0] : ''), c, r[2] != null && r[2] !== '' ? String(r[2]).trim() : (e ? e[1] : null), price[pn] ?? null, !!e]);
+  });
+  const plan = {}, days = [], didx = {}, counts = [];
+  for (const c of ['A', 'B', 'C']) {
+    const rows = rowsOf(wb.Sheets[c]), head = rows[0] || [];
+    plan[c] = [];
+    for (let j = 4; j < head.length; j += 2) {
+      const d = isoDay(head[j]); if (!d) continue;
+      plan[c].push(d);
+      const snap = [...snaps].reverse().find(x => x[0] <= d) || snaps[0];
+      for (let i = 2; i < rows.length; i++) {
+        const pi = key[c + '-' + (i - 1)], rm = num(rows[i][j]), wip = num(rows[i][j + 1]);
+        if (pi == null || (rm == null && wip == null)) continue;
+        const b = snap ? (snap[1][parts[pi][0]] || [null, null, 0, 0]) : [null, null, null, null];
+        if (!(d in didx)) { didx[d] = days.length; days.push(d); }
+        counts.push([didx[d], pi, rm ?? 0, wip ?? 0, rm == null ? null : b[2], wip == null ? null : b[3]]);   // 空着 = 这个仓没盘，不算准不准
+      }
+    }
+    plan[c] = [...new Set(plan[c])].sort();
+  }
+  const freq = {}; ['A', 'B', 'C'].forEach(c => { const f = nameCell(wb, 'FREQ_' + c); freq[c] = f ? freqCode(f.v) : null; });
+  const av = ap ? ap.v : null;
+  return { parts, days, counts, plan, freq, unc, approved: av instanceof Date ? ymd(av) : av ? String(av) : null };
+}
 function erpStock(wb, wh) {
   const rows = rowsOf(wb.Sheets[wb.SheetNames[0]]), h = rows[0] || [];
   const pc = h.findIndex(x => /price|单价|cost/i.test(String(x || '')));
@@ -586,7 +637,8 @@ async function abcSite(code, meta, tol, log) {
   const erpDir = (await Store.list(f, code + '/' + erpName)) || [];
   const snaps = [], price = {};
   const erpFiles = erpDir.filter(x => !x.folder && /\.xlsx?$/i.test(x.name));
-  const nms = ['A', 'B', 'C'].map(c => [`${c}_Count.xlsx`, `${c}类盘点.xlsx`].find(n => files.some(x => x.name === n)));
+  const v2 = files.some(x => x.name === 'ABC_Count.xlsx');          // 有新版就只读新版
+  const nms = v2 ? ['ABC_Count.xlsx'] : ['A', 'B', 'C'].map(c => [`${c}_Count.xlsx`, `${c}类盘点.xlsx`].find(n => files.some(x => x.name === n)));
   const [erpBufs, abcBufs] = await Promise.all([                    // 同时下载，省时间
     Promise.all(erpFiles.map(x => Store.bytes(f, code + '/' + erpName + '/' + x.name))),
     Promise.all(nms.map(n => n ? Store.bytes(f, code + '/' + n) : null))]);
@@ -596,6 +648,15 @@ async function abcSite(code, meta, tol, log) {
     const e = erpStock(readBook(erpBufs[i]), wh); snaps.push([d, e.stock]); Object.assign(price, e.price);
   });
   snaps.sort((a, b) => byKey(a[0], b[0]));
+  if (v2) {
+    const x = abcBufs[0] ? abcV2(readBook(abcBufs[0]), snaps, price) : { parts: [], days: [], counts: [], plan: null, freq: null, unc: 0, approved: null };
+    const order = x.days.map((_, i) => i).sort((a, b) => byKey(x.days[a], x.days[b])), remap = {}; order.forEach((o, i) => remap[o] = i);
+    x.counts.forEach(r => r[0] = remap[r[0]]);
+    log(`ABC ${code}：ABC_Count.xlsx，${x.parts.length} 个件号` + (x.unc ? `（另有 ${x.unc} 个待分类）` : '') + `，${x.counts.length} 条盘点`);
+    return { code, wh, zh: meta.zh || code, en: meta.en || code, kind: meta.kind === 'pilot' ? 'pilot' : 'live',   // 新版是基地的真实文件，不再算演示
+      fmt: 'v2', tol, parts: x.parts, days: order.map(o => x.days[o]), counts: x.counts, erpDates: snaps.map(s => s[0]),
+      plan: x.plan, freq: x.freq, unc: x.unc, approved: x.approved };
+  }
   const parts = [], pidx = {}, days = [], didx = {}, counts = [];
   for (const [ci, c] of ['A', 'B', 'C'].entries()) {
     if (!abcBufs[ci]) continue;
@@ -1128,6 +1189,33 @@ function abcStats(s){
   return {acc:n?g/n:null,prev:np?gp/np:null,rm:wh.rm[0]?wh.rm[1]/wh.rm[0]:null,sm:wh.sm[0]?wh.sm[1]/wh.sm[0]:null,
     rep:Object.values(miss).filter(v=>v>=3).length,asOf:s.days[s.days.length-1],N};
 }
+/* 盘点频次（各基地 ABC_Count.xlsx 分类页的 Count frequency 三格） */
+const FREQ_L=f=>({day:T('每天盘','Daily'),week:T('每周盘','Weekly'),'2week':T('每两周盘','Every 2 weeks'),month:T('每月盘','Monthly'),quarter:T('每季度盘','Quarterly')})[f]||'–';
+/* 某类在排好的盘点日里盘了多少：need = 件号数 × 已过的盘点日，got = 每个盘点日实际盘到的件号数 */
+function abcDone(s){ const o={}; s.counts.forEach(r=>{ const k=s.parts[r[1]][2]+'|'+s.days[r[0]]; (o[k]=o[k]||new Set()).add(r[1]); }); return o; }
+function abcPlanEx(s, done, cs, keep){ const N={A:0,B:0,C:0}; s.parts.forEach(p=>N[p[2]]++); let need=0, got=0;
+  cs.forEach(c=>(s.plan[c]||[]).filter(d=>d<D.generated&&keep(d)).forEach(d=>{ need+=N[c]; got+=Math.min(N[c],(done[c+'|'+d]||{size:0}).size); }));
+  return need?got/need:null; }
+/* 还没有盘点记录的基地：A/B/C 件数、下次盘点、待分类、总部批准没有 */
+function abcIdle(s){
+  const P=s.parts||[], N={A:0,B:0,C:0}; P.forEach(p=>N[p[2]]++);
+  const all=s.plan?[...new Set(['A','B','C'].flatMap(c=>N[c]?s.plan[c]||[]:[]))].sort():[], nx=all.find(d=>d>=D.generated), missed=all.filter(d=>d<D.generated).length;
+  if(!P.length) return `<div class="abtv none">${T('未开始','Not started')}</div><div class="abtd">${s.unc?T(`${s.unc} 个件号待基地分类`,`${s.unc} parts awaiting classification`):T('还没有 A/B/C 清单和盘点记录','No lists or counts yet')}</div>`;
+  return `<div class="abtv none">${T('未开始','Not started')}</div><div class="abtd">${nx?T(`下次盘点 ${nx}`,`Next count ${nx}`):T('还没有排盘点日期','No count dates yet')}</div>
+    <div class="pcr"><span>A / B / C</span><b>${N.A} / ${N.B} / ${N.C}</b></div>
+    ${missed?`<div class="pcr"><span>${T('已过的盘点日','Past count days')}</span><b class="over">${T(`${missed} 天没有记录`,`${missed} with no counts`)}</b></div>`:''}
+    ${s.unc?`<div class="pcr"><span>${T('待分类','Unclassified')}</span><b>${s.unc}</b></div>`:''}
+    ${s.fmt==='v2'?`<div class="pcr"><span>${T('总部批准','HQ approval')}</span><b class="${s.approved?'':'over'}">${s.approved||T('待批准','Pending')}</b></div>`:''}`;
+}
+/* 盘点计划表：每类件号数、频次、排了哪些天、已过几次、下次哪天、已过的执行率 */
+function abcPlanCard(s){
+  if(!s.plan) return '';
+  const N={A:0,B:0,C:0}; s.parts.forEach(p=>N[p[2]]++); const done=abcDone(s);
+  return `<div class="card"><div class="chd"><div><div class="ct">${T('盘点计划','Count plan')}</div><div class="cs">${T('日期取自 ABC_Count.xlsx 各页第 1 行（总部按频次排好）','Dates from row 1 of each sheet in ABC_Count.xlsx (planned by HQ)')}${s.approved?' · '+T(`总部批准 ${s.approved}`,`HQ approved ${s.approved}`):' · '+T('分类待总部批准','Classes pending HQ approval')}${s.unc?' · '+T(`另有 ${s.unc} 个件号待分类`,`${s.unc} more parts unclassified`):''}</div></div></div>
+    <table class="dt"><thead><tr><th>${T('类别','Class')}</th><th class="n">${T('件号','Parts')}</th><th>${T('频次','Frequency')}</th><th>${T('排到','Dates')}</th><th class="n">${T('共排','Planned')}</th><th class="n">${T('已过','Past')}</th><th>${T('下次','Next')}</th><th class="n">${T('执行率','Execution')}</th></tr></thead><tbody>`+
+    ['A','B','C'].map(c=>{ const pl=s.plan[c]||[], past=pl.filter(d=>d<D.generated), nx=pl.find(d=>d>=D.generated), ex=abcPlanEx(s,done,[c],()=>true);
+      return `<tr><td><i class="cb sm" style="background:var(--abc${c})">${c}</i></td><td class="n">${N[c]}</td><td>${FREQ_L(s.freq&&s.freq[c])}</td><td>${pl.length?pl[0]+' → '+pl[pl.length-1]:'–'}</td><td class="n">${pl.length}</td><td class="n">${past.length}</td><td>${nx||'–'}</td><td class="n">${ex==null?'–':pct(ex,0)}</td></tr>`; }).join('')+`</tbody></table></div>`;
+}
 function pgCount(){
   if(S.abcOpen){ const [h,a]=pgCountSite(); return [`<div class="abcback"><a data-abcback="1">‹ ${T('全部基地','All sites')}</a></div>`+h,a]; }
   const AS=D.abc||[];
@@ -1137,21 +1225,23 @@ function pgCount(){
       <div class="abth"><div><b>${s.code}</b><span>${T(s.zh||s.code,s.en||s.code)}</span></div>${s.kind==='demo'?`<i class="tag">${T('演示','Demo')}</i>`:s.kind==='pilot'?`<i class="tag gray">${T('试点','Pilot')}</i>`:''}</div>
       ${x?`<div class="abtv">${x.acc!=null?(x.acc*100).toFixed(1):'–'}<span>%</span></div>
       <div class="abtd ${d==null?'':d>=0?'g':'r'}">${d==null?'':(d>=0?'▲ ':'▼ ')+(Math.abs(d)*100).toFixed(1)+'pt '+T('较前一周','WoW')}</div>
-      <div class="pcr"><span>${T('原材料仓 / 超市仓','Raw / supermarket')}</span><b>${pct(x.rm,0)} / ${pct(x.sm,0)}</b></div>
+      <div class="pcr"><span>${T('原材料仓 / WIP 线边','Raw / WIP')}</span><b>${pct(x.rm,0)} / ${pct(x.sm,0)}</b></div>
       <div class="pcr"><span>${T('反复不准','Repeat offenders')}</span><b class="${x.rep?'over':''}">${x.rep}</b></div>
       <div class="pcr"><span>A / B / C</span><b>${x.N.A} / ${x.N.B} / ${x.N.C}</b></div>
       <div class="pcf">${T('截至','As of')} ${x.asOf} · ${T('分析','Analysis')} →</div>`
-      :`<div class="abtv none">${T('未开始','Not started')}</div><div class="abtd">${T('还没有 A/B/C 清单和盘点记录','No lists or counts yet')}</div>`}
+      :abcIdle(s)}
     </a>`; }).join('')+`</div>`;
   return [h,()=>{}];
 }
 function pgCountSite(){
   const AS=D.abc||[], s=AS.find(x=>x.code===S.abc)||AS[0];
-  if(!s||!s.parts||!s.parts.length) return [`<div class="empty"><b>${s?s.code:''} ${T('还没有 ABC 清单','has no ABC lists yet')}</b><br>${T('基地自己定义 A/B/C 件号、总部批准后，在 SharePoint 的基地文件夹里填 A类盘点、B类盘点、C类盘点 三个表；第一次盘点记录进来后，这里自动出现分析。<br>可以先切到 Saltillo 或 Puebla 看效果。','Once the site defines its A/B/C parts and HQ approves, the site fills the three SharePoint files; analysis appears after the first counts. Switch to Saltillo or Puebla to preview.')}</div>`,()=>{}];
+  if(!s||!s.parts||!s.parts.length) return [`<div class="empty"><b>${s?s.code:''} ${T('还没有 ABC 清单','has no ABC lists yet')}</b><br>${s&&s.unc?T(`ABC_Count.xlsx 里有 ${s.unc} 个件号，还等基地在分类页选 A/B/C。`,`ABC_Count.xlsx has ${s.unc} parts waiting for the site to pick A/B/C.`)+'<br>':''}${T('基地在 SharePoint 基地文件夹的 ABC_Count.xlsx 里定好 A/B/C 件号、总部批准后，按 A/B/C 三页排好的日期盘点；第一次盘点记录进来后，这里自动出现分析。','The site lists its A/B/C parts in ABC_Count.xlsx in its SharePoint folder; after HQ approval it counts on the dates planned on sheets A/B/C. Analysis appears after the first counts.')}</div>`,()=>{}];
+  if(!s.days.length) return [`<div class="sech"><span>${s.code} · ${T('还没有盘点记录','no counts yet')}</span><span class="lab">${T('第一次盘点记录进来后，这里自动出现准确率、执行率和差异分析','Accuracy, execution and variance appear after the first counts')}</span></div>${abcPlanCard(s)}`,()=>{}];
   const tol=s.tol, P=s.parts, CL=['A','B','C'], BC={A:'--abcA',B:'--abcB',C:'--abcC'};
-  const WN={rm:T('原材料仓','Raw material'),sm:T('超市仓','Supermarket')};
+  const WN={rm:T('原材料仓','Raw material'),sm:T('WIP 线边','WIP (shop floor)')};
   const N={}; CL.forEach(c=>N[c]=P.filter(p=>p[2]===c).length);
-  const day=s.days.map(d=>new Date(d+'T00:00:00')), last=day[day.length-1], lastS=s.days[s.days.length-1];
+  const PL=s.plan||null, dueAll=PL?CL.flatMap(c=>N[c]?(PL[c]||[]).filter(d=>d<D.generated):[]).sort():[];
+  const day=s.days.map(d=>new Date(d+'T00:00:00')), lastS=[s.days[s.days.length-1],dueAll[dueAll.length-1]].filter(Boolean).sort().pop(), last=new Date(lastS+'T00:00:00');
   const monday=d=>{ const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; }, iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const W=[]; { let w=monday(last); for(let i=0;i<12;i++){ W.unshift(iso(w)); w=new Date(w); w.setDate(w.getDate()-7);} }
   const wIdx=Object.fromEntries(W.map((w,i)=>[w,i])), lw=W.length-1;
@@ -1173,7 +1263,12 @@ function pgCountSite(){
   const vAbs=L=>L.reduce((t,x)=>t+Math.abs(x.dv.rm||0)+Math.abs(x.dv.sm||0),0), vNet=L=>L.reduce((t,x)=>t+(x.dv.rm||0)+(x.dv.sm||0),0);
   const miss=L=>L.filter(x=>!x.ok).length;
   // 周序列（全部类别合计）
-  const accS=W.map((_,i)=>accOf(R.filter(x=>x.w===i))), exS=W.map((_,i)=>exAll(i));
+  // 新版：按 A/B/C 三页排好的盘点日期算，已过的盘点日里应盘 = 件号数，实盘 = 那天盘到的件号数
+  const done=PL?abcDone(s):null, wkOf=d=>wIdx[iso(monday(new Date(d+'T00:00:00')))];
+  const exW=(c,i)=>abcPlanEx(s,done,c?[c]:CL,d=>wkOf(d)===i);
+  const exCard=c=>{ const v=abcPlanEx(s,done,c?[c]:CL,d=>wkOf(d)!=null&&wkOf(d)>=lw-3); if(v!=null||!c) return [v,T('近 4 周','4 wks')];
+    const ld=(PL[c]||[]).filter(d=>d<D.generated).pop(); return ld?[abcPlanEx(s,done,[c],d=>d===ld),ld.slice(5)]:[null,'']; };
+  const accS=W.map((_,i)=>accOf(R.filter(x=>x.w===i))), exS=W.map((_,i)=>PL?exW(null,i):exAll(i));
   const varS=wh=>W.map((_,i)=>{ const L=R.filter(x=>x.w===i); return hasPrice?L.reduce((t,x)=>t+Math.abs(x.dv[wh]||0),0):L.filter(x=>x.okW[wh]===false).length; });
   // 反复不准
   const byP={}; R.filter(in4).forEach(x=>{ const o=byP[x.pi]||(byP[x.pi]={pi:x.pi,n:0,bad:0,badW:{rm:0,sm:0},pct:{rm:[],sm:[]},net:0}); o.n++; if(!x.ok) o.bad++; o.net+=(x.dv.rm||0)+(x.dv.sm||0);
@@ -1183,14 +1278,14 @@ function pgCountSite(){
   const usd=v=>v==null?'–':(v<0?'−':'')+money(Math.abs(v));
   const pts=v=>v==null?'':(v>0?'▲ ':v<0?'▼ ':'')+(Math.abs(v)*100).toFixed(1)+'pt';
   const R4=R.filter(in4), Rw=R.filter(x=>x.w===lw), Rp=R.filter(x=>x.w===lw-1);
-  const freq={A:T('每天盘','Daily'),B:T('每周盘','Weekly'),C:T('每月盘','Monthly')};
+  const freq=s.freq?{A:FREQ_L(s.freq.A),B:FREQ_L(s.freq.B),C:FREQ_L(s.freq.C)}:{A:T('每天盘','Daily'),B:T('每周盘','Weekly'),C:T('每月盘','Monthly')};
   // 类别卡片
   const card=(c)=>{ const L4=R4.filter(cOk(c)), Lw=Rw.filter(cOk(c)), a=accOf(Lw), ap=accOf(Rp.filter(cOk(c)));
-    const ex=c==='A'?exA(lw):c==='B'?exB(lw):c==='C'?exC:exAll(lw);
+    const [ex,exLab]=PL?exCard(c):[c==='A'?exA(lw):c==='B'?exB(lw):c==='C'?exC:exAll(lw),c==='C'?T('本月','MTD'):T('上周','last wk')];
     return `<div class="card cc${c?'':' all'}"><div class="cch">${c?`<i class="cb" style="background:var(${BC[c]})">${c}</i>`:`<i class="cb all">Σ</i>`}<div><b>${c?c+T(' 类',''):T('全部','All')}</b><span>${c?freq[c]+' · '+T('容差 ','tol. ')+(tol[c]*100)+'%':T('A + B + C','A + B + C')}</span></div><div class="ccn"><b>${c?N[c]:P.length}</b><span>${T('个件号','parts')}</span></div></div>
       <div class="ccr"><span>${T('准确率','Accuracy')}<small>${T('上周','last wk')}</small></span><b>${pct(a)}</b><em class="${a!=null&&ap!=null?(a>=ap?'g':'r'):''}">${a!=null&&ap!=null?pts(a-ap):''}</em></div>
       <div class="ccw">${WN.rm} ${pct(whAcc(L4,'rm'),0)} · ${WN.sm} ${pct(whAcc(L4,'sm'),0)}<small>${T('近 4 周','4 wks')}</small></div>
-      <div class="ccr"><span>${T('执行率','Execution')}<small>${c==='C'?T('本月','MTD'):T('上周','last wk')}</small></span><b>${c==='C'||c?pct(ex):pct(ex)}</b><em>${!c?T('A + B','A + B'):''}</em></div>
+      <div class="ccr"><span>${T('执行率','Execution')}<small>${exLab}</small></span><b>${pct(ex)}</b><em>${!c&&!PL?T('A + B','A + B'):''}</em></div>
       <div class="ccr"><span>${hasPrice?T('差异金额','Variance'):T('不准次数','Misses')}<small>${T('近 4 周','4 wks')}</small></span><b>${hasPrice?usd(vAbs(L4)):miss(L4)}</b><em>${hasPrice?T('净 ','net ')+usd(vNet(L4))+' USD':''}</em></div></div>`; };
   const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div><div class="cs">${sub}</div></div>${right?`<div class="cv">${right}</div>`:''}</div>`;
   const big=(id,title,sub,val,chg)=>`<div class="card bigc">${head(title,sub,`<b>${val}</b>${chg||''}`)}<div id="${id}" class="chart" style="height:230px"></div></div>`;
@@ -1200,9 +1295,10 @@ function pgCountSite(){
   <div class="ccg">${card(null)}${CL.map(card).join('')}</div>
   <div class="g3">
     ${big('c1',T('盘点准确率','Count accuracy'),T(`按周 · 两个仓都在容差内算准确`,'Weekly · both warehouses within tolerance'),pct(aNow),ch(aNow,aPrev))}
-    ${big('c2',T('执行率','Execution'),T('按周 · A、B 类（C 类按月看卡片）','Weekly · A and B (C monthly, see cards)'),pct(eNow),ch(eNow,ePrev))}
+    ${big('c2',T('执行率','Execution'),PL?T('按周 · 按排好的盘点日期，三类合计','Weekly · against the planned count dates, all classes'):T('按周 · A、B 类（C 类按月看卡片）','Weekly · A and B (C monthly, see cards)'),pct(eNow),ch(eNow,ePrev))}
     ${big('c3',hasPrice?T('差异金额','Variance value'):T('不准次数','Misses'),hasPrice?T('按周 · |实盘 − 账面| × 单价 · USD','Weekly · |count − book| × price · USD'):T('按周 · 还没有单价，先看次数','Weekly · no price yet, by count'),hasPrice?usd(vAbs(Rw)):miss(Rw),`<em style="color:var(--ink2)">${T('最近一周','last week')}</em>`)}
   </div>
+  ${abcPlanCard(s)}
   <div class="card">${head(T('反复不准的件号','Repeat offenders'),T('近 4 周不准 ≥ 3 次 · 差异 = (实盘 − 账面) ÷ 账面，负数是盘少了','≥3 misses in 4 weeks · variance = (count − book) ÷ book; negative = short'),`<b>${rep.length}</b><em style="color:var(--ink2)">${T('个件号','parts')}</em>`)}
     ${rep.length?`<table class="dt rp"><thead><tr><th>${T('件号','Part')}</th><th>${T('物料名称','Name')}</th><th>${T('类别','Class')}</th><th>${T('不准 / 盘点','Misses / counts')}</th><th>${T('主要差在','Mainly in')}</th><th class="n">${T('平均差异','Avg variance')}</th>${hasPrice?`<th class="n">${T('净差异 USD','Net USD')}</th>`:''}</tr></thead><tbody>`+
     rep.slice(0,12).map(o=>{ const p=P[o.pi], wh=o.badW.sm>=o.badW.rm?'sm':'rm', a=avg(o.pct[wh]);
@@ -1215,7 +1311,7 @@ function pgCountSite(){
       series:[{type:'bar',barCategoryGap:'30%',data:data.map((v,i)=>({value:v,itemStyle:{color:col,opacity:i===lw?1:.5,borderRadius:[4,4,0,0]}})),label:{...lab,formatter:o=>o.value==null?'':f(o.value)}}]}); };
     const wkTip=(fn)=>ps=>{ const i=ps[0].dataIndex; return `<b>${wl(W[i])} ${T('这周','week')}</b><br>`+fn(i); };
     bar('c1',accS,v=>Math.round(v*100)+'%',css('--accent2'),wkTip(i=>CL.map(c=>`${c}${T(' 类','')}：${pct(accOf(R.filter(x=>x.w===i&&x.c===c)))}`).join('<br>')));
-    bar('c2',exS,v=>Math.round(v*100)+'%',css('--s3'),wkTip(i=>`A${T(' 类','')}：${pct(exA(i))}<br>B${T(' 类','')}：${pct(exB(i))}`));
+    bar('c2',exS,v=>Math.round(v*100)+'%',css('--s3'),wkTip(i=>PL?CL.map(c=>`${c}${T(' 类','')}：${exW(c,i)==null?T('这周没排','none planned'):pct(exW(c,i))}`).join('<br>'):`A${T(' 类','')}：${pct(exA(i))}<br>B${T(' 类','')}：${pct(exB(i))}`));
     const vs=W.map((_,i)=>varS('rm')[i]+varS('sm')[i]);
     bar('c3',vs,v=>hasPrice?money(v):v,css('--s7'),wkTip(i=>`${WN.rm}：${hasPrice?money(varS('rm')[i])+' USD':varS('rm')[i]}<br>${WN.sm}：${hasPrice?money(varS('sm')[i])+' USD':varS('sm')[i]}`));
   }];
@@ -1276,7 +1372,7 @@ function slicers(){
   return ({overview:()=>sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     inventory:()=>sl('sl-iplant',T('工厂','Plant'),CODES.map(c=>[c,c]),S.plant)+sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     tender:()=>sl('sl-period',T('截至期次','Up to round'),TP.slice().reverse().map(p=>[p.key,p.key]),S.period),
-    count:()=>!S.abcOpen?'':sl('sl-abc',T('基地','Site'),(D.abc||[]).map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):T('（演示）',' (demo)'))]),S.abc), pfep:site, data:()=>''})[S.page]();
+    count:()=>!S.abcOpen?'':sl('sl-abc',T('基地','Site'),(D.abc||[]).map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):s.kind==='demo'?T('（演示）',' (demo)'):'')]),S.abc), pfep:site, data:()=>''})[S.page]();
 }
 const SUB={overview:['海外工厂运营概况','Overseas plants at a glance'],inventory:['各工厂每月库存，来自月度汇总','Monthly inventory by plant'],tender:['每月海运招标结果','Monthly sea freight tender'],count:['各基地自定义 A/B/C 件号，盘点结果对 ERP 账面','Site-defined A/B/C parts, counts vs ERP book'],pfep:['包装数据与单件运费','Packaging data and unit freight'],data:['每项数据从哪来','Where each dataset comes from']};
 function render(){
