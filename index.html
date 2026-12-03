@@ -669,7 +669,7 @@ async function loadAll(log) {
     tryRun('市场指数', async () => { const b = await Store.bytes(F.scfi); if (!b) throw notFound(F.scfi.path); return scfi(readBook(b)); }, null),
   ]);
   return { generated: ymd(new Date()), fx: mon.fx, plants: mon.plants, tender: tp, oil: mk.oil || {}, sse: mk.sse || null, tenderUrl: tenderUrl ? tenderUrl + (tenderUrl.includes('?') ? '&' : '?') + 'web=1' : null,
-    abc, sites, warn, mxDest: settings.mxDestLocal || null, scfi: sc, logos: { ai: window.LOGO_AI } };
+    abc, sites, warn, mxDest: settings.mxDestLocal || null, monthlyDueDay: settings.monthlyDueDay || null, scfi: sc, logos: { ai: window.LOGO_AI } };
 }
 
 function startApp(D){
@@ -697,7 +697,8 @@ const toCur = (v,p,m,c) => { const sv=S.cur; S.cur=c; const x=conv(v,p.cur,m); S
 const latest = p => p.monthly[p.monthly.length-1];
 const prevOf = p => p.monthly[p.monthly.length-2];
 const okChip = (v,t)=> v==null||t==null ? '' : `<span class="chip"><i style="background:var(${v<=t?'--good':'--crit'})"></i>${v<=t?T('达标','On target'):T('超标','Over')}</span>`;
-const expM = (()=>{ const g=new Date(D.generated); const d=new Date(g.getFullYear(),g.getMonth()-1,1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); })();
+// 应该已有的最新月份：每月 due 号（默认 15，SharePoint settings.json 的 monthlyDueDay 可改）之后要求有上个月，之前只要求上上个月
+const expM = (()=>{ const [y,mo,da]=String(D.generated).split('-').map(Number), due=+D.monthlyDueDay||15; const d=new Date(y,mo-1-(da>due?1:2),1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); })();
 
 /* ---------- 竞标 ---------- */
 const TP = D.tender, tIdx = k => TP.findIndex(p=>p.key===k);
@@ -860,7 +861,7 @@ function heatCard(m){
   const cell=(v,t,fmt)=>{ if(v==null) return `<td class="hc na">–</td>`; const bad=t!=null&&v>t; return `<td class="hc ${t==null?'':bad?'bad':'ok'}">${fmt(v)}${t!=null?`<small>≤ ${fmt(t)}</small>`:''}</td>`; };
   const rows=CODES.map(c=>{ const p=D.plants[c], r=rowAt(p,m), t=p.target; if(!r) return '';
     const now=wavgTender(tk,c), prv=tp?wavgTender(tp,c):null, tc=now!=null&&prv?(now-prv)/prv:null;
-    return `<tr class="hrow ${S.fplant===c?'sel':''}" data-fp="${c}"><td class="pn"><b>${c}</b><small>${pname(c)}</small><small class="${r.m<expM?'up':''}">${r.m<expM?T(r.m+' 未更新',r.m+' late'):r.m}</small></td>
+    return `<tr class="hrow ${S.fplant===c?'sel':''}" data-fp="${c}"><td class="pn"><b>${c}</b><small>${pname(c)}</small><small class="${latest(p).m<expM?'up':''}">${latest(p).m<expM?T(`${r.m} · 缺 ${expM}`,`${r.m} · ${expM} missing`):r.m}</small></td>
       ${cell(r.dio,t.dio,v=>v.toFixed(0))}${cell(r.lr,t.lr,v=>pct(v))}
       <td class="hc ${tc==null?'na':tc>0.005?'bad':tc<-0.005?'ok':''}">${tc==null?(now!=null?T('新航线','new'):'–'):(tc>0?'+':'')+pct(tc)}${now!=null?`<small>${num(now)} USD</small>`:''}</td></tr>`; }).join('');
   return `<div class="card side"><div class="chd"><div><div class="ct">${T('各工厂一览','Plant Scorecard')}</div><div class="cs">${m} · ${T('点一行，右边图表只看这家','click a row to focus the charts')}</div></div></div>
@@ -946,7 +947,7 @@ function pgOverview(){
   </div>
   <div class="sech"><span>${T('各工厂','Plants')} · ${m}</span><span class="lab">${T('点工厂查看月度库存明细 · 橙色 = 超目标','Click a plant for monthly detail · orange = over target')}</span></div>
   <div class="pg">`+rows.map(r=>`<a class="pc" data-p="${r.c}">
-      <div class="pch"><b>${r.c}</b><span>${pname(r.c)}</span>${r.last&&r.last.m<expM?`<small class="up">${r.last.m} ${T('未更新','late')}</small>`:''}</div>
+      <div class="pch"><b>${r.c}</b><span>${pname(r.c)}</span>${r.p.monthly.length&&latest(r.p).m<expM?`<small class="up">${T(`最新 ${latest(r.p).m}，缺 ${expM}`,`Latest ${latest(r.p).m}; ${expM} missing`)}</small>`:''}</div>
       <div class="pcr"><span>${T('周转天数','Inv. days')}</span>${r.dio?pv(r,r.dio,r.t.dio,v=>Math.round(v)+T(' 天',' d')):`<span class="lab">${T('不计入','Excl.')}</span>`}</div>
       <div class="pcr"><span>${T('物流费率','Logistics')}</span>${pv(r,r.lr,r.t.lr,v=>pct(v))}</div>
       <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(r,r.inv,null,v=>money(v)+' '+r.cur)}</div></a>`).join('')+`</div>`;
