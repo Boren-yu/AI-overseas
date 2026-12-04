@@ -631,7 +631,8 @@ function erpStock(wb, wh) {
   return { stock: out, price };
 }
 async function abcSite(code, meta, tol, log) {
-  const f = CFG.files.abc, wh = meta.wh || code.split('-').pop();
+  const demoDir = /-demo$/i.test(code);           // 文件夹名以 -Demo 结尾 = 演示文件（如 AIMX-Puebla-Demo）：网页标「演示」，仓库名取前一段（Puebla）
+  const f = CFG.files.abc, wh = meta.wh || (demoDir ? code.split('-').slice(-2)[0] : code.split('-').pop());
   const files = await Store.list(f, code) || [];
   const erpName = files.some(x => x.folder && x.name === 'ERP Stock') ? 'ERP Stock' : 'ERP库存';
   const erpDir = (await Store.list(f, code + '/' + erpName)) || [];
@@ -653,7 +654,8 @@ async function abcSite(code, meta, tol, log) {
     const order = x.days.map((_, i) => i).sort((a, b) => byKey(x.days[a], x.days[b])), remap = {}; order.forEach((o, i) => remap[o] = i);
     x.counts.forEach(r => r[0] = remap[r[0]]);
     log(`ABC ${code}：ABC_Count.xlsx，${x.parts.length} 个件号` + (x.unc ? `（另有 ${x.unc} 个待分类）` : '') + `，${x.counts.length} 条盘点`);
-    return { code, wh, zh: meta.zh || code, en: meta.en || code, kind: meta.kind === 'pilot' ? 'pilot' : 'live',   // 新版是基地的真实文件，不再算演示
+    return { code, wh, zh: meta.zh || (demoDir ? '演示 · 模拟数据' : code), en: meta.en || (demoDir ? 'Demo · simulated data' : code),
+      kind: demoDir ? 'demo' : meta.kind === 'pilot' ? 'pilot' : 'live',   // 新版是基地的真实文件；只有 -Demo 文件夹算演示
       fmt: 'v2', tol, parts: x.parts, days: order.map(o => x.days[o]), counts: x.counts, erpDates: snaps.map(s => s[0]),
       plan: x.plan, freq: x.freq, unc: x.unc, approved: x.approved };
   }
@@ -722,7 +724,8 @@ async function loadAll(log) {
       const out = await Promise.all([...Object.keys(pm).filter(c => dirs.includes(c)), ...dirs.filter(c => !(c in pm))].map(async c => {
         const xs = ((await Store.list(F.pfep, c)) || []).filter(x => !x.folder && /\.xlsx$/i.test(x.name));
         const m = pm[c] || {}, s = { code: c, plant: m.plant || c.split('-')[0], zh: m.zh || c, en: m.en || c, cur: m.cur || 'USD', kind: m.kind || 'live' };
-        if (xs.length) s.pfep = pfepRows(readBook(await Store.bytes(F.pfep, c + '/' + xs[0].name)));
+        const pick = xs.find(x => !/样例|sample/i.test(x.name)) || xs[0];    // 有正式文件就不读样例
+        if (pick) s.pfep = pfepRows(readBook(await Store.bytes(F.pfep, c + '/' + pick.name)));
         return s; }));
       (settings.pfepExpect || []).filter(c => !out.some(s => s.code === c)).forEach(c => out.unshift({ code: c, plant: c, zh: c, en: c, kind: 'pilot' }));
       return out;
@@ -1325,7 +1328,9 @@ function pgPfep(){
   if(!s.pfep) return [h+pilotEmpty(s,T('PFEP 包装数据','PFEP packaging data')),()=>{}];
   const R=pfepRows(s), seaR=R.filter(r=>r.sea), uf=R.filter(r=>r.unitFreight!=null).sort((a,b)=>b.unitFreight-a.unitFreight), ut=R.filter(r=>r.util!=null);
   const fill=f=>R.filter(r=>r[f]!=null&&r[f]!=='').length/R.length;
-  h+=`<div class="banner demo">${T('演示数据','Demo data')}：${T('PFEP 模版 v0.1 草案，用 '+s.code+' 现有表格试填。模版要等和国内包装工程师讨论后定稿。','PFEP template v0.1 draft filled from existing sheets; pending packaging engineer review.')}</div>
+  h+=s.kind==='demo'?`<div class="banner demo">${T('演示数据','Demo data')}：${T('PFEP 模版 v0.1 草案，用 '+s.code+' 现有表格试填。模版要等和国内包装工程师讨论后定稿。','PFEP template v0.1 draft filled from existing sheets; pending packaging engineer review.')}</div>`
+    :`<div class="banner">${T('数据来自 SharePoint 05_PFEP 里 '+s.code+' 的文件（基地自己的包装数据）。PFEP 模版还是 v0.1 草案，要等和国内包装工程师讨论后定稿。','Data from the '+s.code+' file in SharePoint 05_PFEP (the site\'s own packaging data). PFEP template v0.1 draft, pending packaging engineer review.')}</div>`;
+  h+=`
   <div class="tiles">
     <div class="tile"><div class="k">${T('件号','Parts')}</div><div class="v">${R.length}</div><div class="d">${T('海运件','Sea')} ${seaR.length} · ${T('卡车件','Truck')} ${R.filter(r=>(r['运输方式']||'').includes('Truck')).length}</div></div>
     <div class="tile"><div class="k">${T('包装数据完整','Complete packaging data')}</div><div class="v">${R.filter(r=>PF_REQ.every(f=>r[f]!=null)).length}<small>/ ${R.length}</small></div><div class="d">${T('必填字段都有','All required fields')}</div></div>
@@ -1368,7 +1373,7 @@ const PT={overview:['海外工厂 KPI · 总览','Overseas Plant KPI · Overview
 const sl=(id,label,opts,val)=>`<label class="slicer">${label}<select id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${String(val)===String(v)?'selected':''}>${l}</option>`).join('')}</select></label>`;
 function slicers(){
   const pl=[...new Set(TP.flatMap(p=>p.lanes.map(l=>l.plant)))];
-  const site=()=>sl('sl-site',T('工厂','Plant'),D.sites.map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):T('（演示）',' (demo)'))]),S.site);
+  const site=()=>sl('sl-site',T('工厂','Plant'),D.sites.map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):s.kind==='demo'?T('（演示）',' (demo)'):'')]),S.site);
   return ({overview:()=>sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     inventory:()=>sl('sl-iplant',T('工厂','Plant'),CODES.map(c=>[c,c]),S.plant)+sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     tender:()=>sl('sl-period',T('截至期次','Up to round'),TP.slice().reverse().map(p=>[p.key,p.key]),S.period),
