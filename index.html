@@ -1228,11 +1228,15 @@ function abcStats(s){
     if(w===lw){ n++; if(good) g++; } else if(w===pw){ np++; if(good) gp++; }
     if(w>=w4){ if(oR!=null){ wh.rm[0]++; if(oR) wh.rm[1]++; } if(oS!=null){ wh.sm[0]++; if(oS) wh.sm[1]++; } if(!good) miss[r[1]]=(miss[r[1]]||0)+1; } });
   return {acc:n?g/n:null,prev:np?gp/np:null,rm:wh.rm[0]?wh.rm[1]/wh.rm[0]:null,sm:wh.sm[0]?wh.sm[1]/wh.sm[0]:null,
-    rep:Object.values(miss).filter(v=>v>=3).length,asOf:s.days[s.days.length-1],N};
+    rep:Object.values(miss).filter(v=>v>=3).length,asOf:s.days[s.days.length-1],N,
+    from4:(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date(w4))};   // 近 4 周从哪天起
 }
 /* 盘点频次（各基地 ABC_Count.xlsx 分类页的 Count frequency 三格） */
 const FREQ_L=f=>({day:T('每天盘','Daily'),week:T('每周盘','Weekly'),'2week':T('每两周盘','Every 2 weeks'),month:T('每月盘','Monthly'),quarter:T('每季度盘','Quarterly')})[f]||'–';
 /* 某类在排好的盘点日里盘了多少：need = 件号数 × 已过的盘点日，got = 每个盘点日实际盘到的件号数 */
+/* 盘点日没有当天的 ERP 导出：账面只能用之前最近的一份，中间的收货、领料会算成差异 */
+function abcNoErp(s){ if(s.kind==='demo') return []; const E=(s.erpDates||[]).slice().sort();
+  return (s.days||[]).filter(d=>!E.includes(d)).map(d=>({d, used:E.filter(x=>x<=d).pop()||E[0]||null})); }
 function abcDone(s){ const o={}; s.counts.forEach(r=>{ const k=s.parts[r[1]][2]+'|'+s.days[r[0]]; (o[k]=o[k]||new Set()).add(r[1]); }); return o; }
 function abcPlanEx(s, done, cs, keep){ const N={A:0,B:0,C:0}; s.parts.forEach(p=>N[p[2]]++); let need=0, got=0;
   cs.forEach(c=>(s.plan[c]||[]).filter(d=>d<D.generated&&keep(d)).forEach(d=>{ need+=N[c]; got+=Math.min(N[c],(done[c+'|'+d]||{size:0}).size); }));
@@ -1252,7 +1256,7 @@ function abcIdle(s){
 function abcPlanCard(s){
   if(!s.plan) return '';
   const N={A:0,B:0,C:0}; s.parts.forEach(p=>N[p[2]]++); const done=abcDone(s);
-  return `<div class="card"><div class="chd"><div><div class="ct">${T('盘点计划','Count plan')}</div><div class="cs">${T('日期取自 ABC_Count.xlsx 各页第 1 行（总部按频次排好）','Dates from row 1 of each sheet in ABC_Count.xlsx (planned by HQ)')}${s.approved?' · '+T(`总部批准 ${s.approved}`,`HQ approved ${s.approved}`):' · '+T('分类待总部批准','Classes pending HQ approval')}${s.unc?' · '+T(`另有 ${s.unc} 个件号待分类`,`${s.unc} more parts unclassified`):''}</div></div></div>
+  return `<div class="card"><div class="chd"><div><div class="ct">${T('盘点计划','Count plan')}</div><div class="cs">${T('日期取自 ABC_Count.xlsx 各页第 1 行（总部按频次排好）','Dates from row 1 of each sheet in ABC_Count.xlsx (planned by HQ)')}${s.approved?' · '+T(`总部批准 ${s.approved}`,`HQ approved ${s.approved}`):' · '+T('分类待总部批准','Classes pending HQ approval')}${s.kind==='demo'?'':' · '+T('每个盘点日都要把当天的金蝶实时库存导出放进 ERP Stock 文件夹','Each count day needs that day\'s ERP stock export in the ERP Stock folder')}${s.unc?' · '+T(`另有 ${s.unc} 个件号待分类`,`${s.unc} more parts unclassified`):''}</div></div></div>
     <table class="dt"><thead><tr><th>${T('类别','Class')}</th><th class="n">${T('件号','Parts')}</th><th>${T('频次','Frequency')}</th><th>${T('排到','Dates')}</th><th class="n">${T('共排','Planned')}</th><th class="n">${T('已过','Past')}</th><th>${T('下次','Next')}</th><th class="n">${T('执行率','Execution')}</th></tr></thead><tbody>`+
     ['A','B','C'].map(c=>{ const pl=s.plan[c]||[], past=pl.filter(d=>d<D.generated), nx=pl.find(d=>d>=D.generated), ex=abcPlanEx(s,done,[c],()=>true);
       return `<tr><td><i class="cb sm" style="background:var(--abc${c})">${c}</i></td><td class="n">${N[c]}</td><td>${FREQ_L(s.freq&&s.freq[c])}</td><td>${pl.length?pl[0]+' → '+pl[pl.length-1]:'–'}</td><td class="n">${pl.length}</td><td class="n">${past.length}</td><td>${nx||'–'}</td><td class="n">${ex==null?'–':pct(ex,0)}</td></tr>`; }).join('')+`</tbody></table></div>`;
@@ -1269,6 +1273,7 @@ function pgCount(){
       <div class="pcr"><span>${T('原材料仓 / WIP 线边','Raw / WIP')}</span><b>${pct(x.rm,0)} / ${pct(x.sm,0)}</b></div>
       <div class="pcr"><span>${T('反复不准','Repeat offenders')}</span><b class="${x.rep?'over':''}">${x.rep}</b></div>
       <div class="pcr"><span>A / B / C</span><b>${x.N.A} / ${x.N.B} / ${x.N.C}</b></div>
+      ${(()=>{ const m=abcNoErp(s).filter(y=>y.d>=x.from4); return m.length?`<div class="pcr"><span>${T('缺当天 ERP 导出','No same-day ERP')}</span><b class="over">${T(`${m.length} 天`,`${m.length} days`)}</b></div>`:''; })()}
       <div class="pcf">${T('截至','As of')} ${x.asOf} · ${T('分析','Analysis')} →</div>`
       :abcIdle(s)}
     </a>`; }).join('')+`</div>`;
@@ -1331,8 +1336,10 @@ function pgCountSite(){
   const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div><div class="cs">${sub}</div></div>${right?`<div class="cv">${right}</div>`:''}</div>`;
   const big=(id,title,sub,val,chg)=>`<div class="card bigc">${head(title,sub,`<b>${val}</b>${chg||''}`)}<div id="${id}" class="chart" style="height:230px"></div></div>`;
   const aNow=accS[lw], aPrev=accS[lw-1], eNow=exS[lw], ePrev=exS[lw-1];
+  const NE=abcNoErp(s), neW=i=>NE.filter(x=>wkOf(x.d)===i).length;
   const ch=(a,b)=>a==null||b==null?'':`<em style="color:${a>=b?'var(--good)':'var(--crit)'}">${pts(a-b)} ${T('较前一周','WoW')}</em>`;
-  let h=`<div class="sech"><span>${s.code} · ${T('截至','as of')} ${lastS}</span><span class="lab">${s.kind==='demo'?T('演示数据（按 ERP 实时库存模拟）· ','Demo (simulated from ERP stock) · '):''}${T('账面数量取 ERP 导出 ','Book qty from ERP export ')}${s.erpDates.join('、')}</span></div>
+  let h=`<div class="sech"><span>${s.code} · ${T('截至','as of')} ${lastS}</span><span class="lab">${s.kind==='demo'?T('演示数据（按 ERP 实时库存模拟）· 账面数量取 ERP 导出 ','Demo (simulated from ERP stock) · book qty from ERP export ')+s.erpDates.join('、'):T(`账面数量取盘点当天的 ERP 导出 · 共 ${s.erpDates.length} 份，最新 ${s.erpDates.slice().sort().pop()||'–'}`,`Book qty from the same-day ERP export · ${s.erpDates.length} files, latest ${s.erpDates.slice().sort().pop()||'–'}`)}</span></div>
+  ${NE.length?`<div class="banner demo">⚠ ${T(`<b>${NE.length} 个盘点日没有当天的 ERP 导出</b>，账面用的是之前最近的一份：`,`<b>${NE.length} count days have no same-day ERP export</b>; the latest earlier export was used: `)}${NE.slice(-8).reverse().map(x=>`${x.d.slice(5)}${T(x.used?`（用 ${x.used.slice(5)}）`:'（没有导出）',x.used?` (used ${x.used.slice(5)})`:' (none)')}`).join(T('、',', '))}${NE.length>8?T(' 等',' …'):''}。${T('这几天中间的收货、领料会算成差异，准确率可能偏低。请基地在盘点当天把金蝶实时库存导出放进 ERP Stock 文件夹，文件名不用改。','Receipts and issues in between count as variance, so accuracy may read low. Ask the site to save that day\'s ERP stock export in the ERP Stock folder.')}</div>`:''}
   <div class="ccg">${card(null)}${CL.map(card).join('')}</div>
   <div class="g3">
     ${big('c1',T('盘点准确率','Count accuracy'),T(`按周 · 两个仓都在容差内算准确`,'Weekly · both warehouses within tolerance'),pct(aNow),ch(aNow,aPrev))}
@@ -1351,7 +1358,7 @@ function pgCountSite(){
       xAxis:{...b.xAxis,data:W,axisLabel:{...b.xAxis.axisLabel,interval:0,fontSize:10,formatter:wl}},yAxis:{...b.yAxis,splitLine:{show:false},axisLabel:{show:false},scale:true},
       series:[{type:'bar',barCategoryGap:'30%',data:data.map((v,i)=>({value:v,itemStyle:{color:col,opacity:i===lw?1:.5,borderRadius:[4,4,0,0]}})),label:{...lab,formatter:o=>o.value==null?'':f(o.value)}}]}); };
     const wkTip=(fn)=>ps=>{ const i=ps[0].dataIndex; return `<b>${wl(W[i])} ${T('这周','week')}</b><br>`+fn(i); };
-    bar('c1',accS,v=>Math.round(v*100)+'%',css('--accent2'),wkTip(i=>CL.map(c=>`${c}${T(' 类','')}：${pct(accOf(R.filter(x=>x.w===i&&x.c===c)))}`).join('<br>')));
+    bar('c1',accS,v=>Math.round(v*100)+'%',css('--accent2'),wkTip(i=>CL.map(c=>`${c}${T(' 类','')}：${pct(accOf(R.filter(x=>x.w===i&&x.c===c)))}`).join('<br>')+(neW(i)?`<br><span style="color:${css('--warn')}">⚠ ${T(`${neW(i)} 天没有当天的 ERP 导出`,`${neW(i)} days without same-day ERP`)}</span>`:'')));
     bar('c2',exS,v=>Math.round(v*100)+'%',css('--s3'),wkTip(i=>PL?CL.map(c=>`${c}${T(' 类','')}：${exW(c,i)==null?T('这周没排','none planned'):pct(exW(c,i))}`).join('<br>'):`A${T(' 类','')}：${pct(exA(i))}<br>B${T(' 类','')}：${pct(exB(i))}`));
     const vs=W.map((_,i)=>varS('rm')[i]+varS('sm')[i]);
     bar('c3',vs,v=>hasPrice?money(v):v,css('--s7'),wkTip(i=>`${WN.rm}：${hasPrice?money(varS('rm')[i])+' USD':varS('rm')[i]}<br>${WN.sm}：${hasPrice?money(varS('sm')[i])+' USD':varS('sm')[i]}`));
