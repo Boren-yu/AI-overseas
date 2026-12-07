@@ -11,7 +11,7 @@
 <style>
 :root{
   --page:#f4f6f9; --surface:#ffffff; --ink:#14181f; --ink2:#4d5562; --muted:#8a919c;
-  --grid:#e7eaef; --axis:#cfd5dd; --border:#e3e7ed; --hover:rgba(7,72,150,.045);
+  --grid:#e7eaef; --axis:#cfd5dd; --border:#e3e7ed; --hover:rgba(7,72,150,.045); --segOn:rgba(7,72,150,.10);
   --s1:#2a6fd6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --s7:#7d5bd6;
   --prev:#a9b0ba; --abcA:#0b3d7a; --abcB:#3b7ddd; --abcC:#9dc0f1; --abcN:#cfd5dd;
   --good:#1a9e4b; --warn:#f0a400; --crit:#e5483b; --accent:#074896; --accent2:#2a6fd6; --gold:#c19707;
@@ -21,7 +21,7 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --page:#0e1116; --surface:#171b22; --ink:#eef1f5; --ink2:#b5bcc7; --muted:#7f8794;
-    --grid:#262c35; --axis:#353c47; --border:#262c35; --hover:rgba(120,160,230,.07);
+    --grid:#262c35; --axis:#353c47; --border:#262c35; --hover:rgba(120,160,230,.07); --segOn:rgba(110,162,238,.20);
     --s1:#4d8ef0; --s2:#ef7a4a; --s3:#2cc08a; --s4:#f0b02a; --s5:#ec8fb2; --s6:#25a425; --s7:#9b7ef0;
     --abcA:#9dc0f1; --abcB:#3b7ddd; --abcC:#1c4c94; --abcN:#353c47; --accent:#6ea2ee; --accent2:#4d8ef0; --gold:#d9b23a;
     --track:#262c35; --okbg:rgba(26,158,75,.18); --badbg:rgba(229,72,59,.2); --okink:#5fd38b; --badink:#ff8a7e; --shadow:none;
@@ -38,7 +38,9 @@ header.pbi{background:var(--surface);border-top:4px solid var(--accent);box-shad
 .ptitle small{display:block;font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0;margin-top:2px}
 .slicers{display:flex;gap:12px;flex-wrap:wrap}
 .slicer{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
-.slicer select{min-width:128px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+.slicer select{-webkit-appearance:none;appearance:none;box-sizing:border-box;height:34px;min-width:128px;padding:0 30px 0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' fill='none' stroke='%238a94a3' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center/12px 12px;color:var(--ink);font:inherit;font-size:13px;line-height:32px;cursor:pointer}
+.slicer select:hover{border-color:var(--axis)}
+.slicer select:focus-visible,.slicer .seg button:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
 .tabs{max-width:2400px;margin:10px auto 0;padding:0 clamp(16px,2.6vw,56px);display:flex;gap:4px;overflow-x:auto}
 .tabs a{padding:10px 16px 9px;color:var(--ink2);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;font-weight:500}
 .tabs a:hover{color:var(--ink)}
@@ -51,6 +53,12 @@ main{max-width:2400px;margin:0 auto;padding:24px clamp(16px,2.6vw,56px) 48px}
 .seg button{border:0;background:none;color:var(--ink2);padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .seg button+button{border-left:1px solid var(--border)}
 .seg button.on{background:var(--accent);color:#fff}
+/* 页头的分段切换（总览范围）：和下拉框同高、同边框，选中的一格浅底 + 品牌色字 */
+.slicer .seg{box-sizing:border-box;height:34px;align-items:center;border:1px solid var(--border);border-radius:8px;padding:2px;gap:2px;background:var(--surface);overflow:visible}
+.slicer .seg button{border:0;border-radius:6px;height:28px;padding:0 14px;font-size:13px;line-height:28px;color:var(--ink2);transition:background .15s,color .15s}
+.slicer .seg button+button{border-left:0}
+.slicer .seg button:hover{background:var(--hover);color:var(--ink)}
+.slicer .seg button.on{background:var(--segOn);color:var(--accent);font-weight:600}
 .lab{font-size:12px;color:var(--muted)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 22px;margin-bottom:20px;box-shadow:var(--shadow)}
 .card h3{margin:0 0 4px;font-size:16px;font-weight:600;color:var(--accent)}
@@ -122,7 +130,7 @@ tr.hrow.sel td:first-child{box-shadow:inset 4px 0 0 var(--gold)}
 .chd .ct{text-align:left;font-size:16px;margin:0}
 .chd .cs{text-align:left;margin:2px 0 0}
 .cv{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.cv b{font-size:26px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cv b{white-space:nowrap;font-size:26px;font-weight:650;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}
 .cv em{font-style:normal;font-size:12px}
 .chd .cv:has(.lg){flex-direction:row;gap:14px;align-items:center;padding-top:4px}
 .lg{font-size:12px;color:var(--ink2);white-space:nowrap}
@@ -290,6 +298,9 @@ a.abtc .pcf{margin-top:auto}
 .tag{display:inline-block;font-size:11px;font-style:normal;font-weight:500;padding:2px 8px;border-radius:999px;background:rgba(240,164,0,.14);color:var(--warn);white-space:nowrap}
 .tag.gray{background:var(--grid);color:var(--muted)}
 .abt+.sech{margin-top:30px}
+.cv em{white-space:nowrap}
+.ovnote{margin:-8px 2px 18px;font-size:12px;color:var(--muted)}
+.pg+.sech{margin-top:30px}
 .abst{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;margin-top:12px}
 .abst i{width:7px;height:7px;border-radius:50%;background:currentColor}
 .abst.l0{color:var(--good);background:rgba(26,158,75,.12)} .abst.l1{color:var(--warn);background:rgba(240,164,0,.14)} .abst.l2{color:var(--crit);background:rgba(229,72,59,.12)} .abst.l3{color:var(--muted);background:var(--grid)}
@@ -304,7 +315,7 @@ a.abtc .pcf{margin-top:auto}
 .abcback a{display:inline-block;padding:4px 14px 4px 10px;border:1px solid var(--border);border-radius:999px;color:var(--ink2);cursor:pointer;font-size:13px}
 .abcback a:hover{border-color:var(--accent2);color:var(--accent2)}
 /* 大屏 */
-@media (min-width:1900px){body{font-size:15px}.brand img{height:54px}.ptitle{font-size:30px}.ptitle small{font-size:14px}.slicer{font-size:13px}.slicer select{font-size:15px;min-width:160px;padding:9px 12px}
+@media (min-width:1900px){body{font-size:15px}.brand img{height:54px}.ptitle{font-size:30px}.ptitle small{font-size:14px}.slicer{font-size:13px}.slicer select{font-size:15px;min-width:160px;height:40px;line-height:38px;padding:0 32px 0 14px}.slicer .seg{height:40px}.slicer .seg button{font-size:15px;height:34px;line-height:34px;padding:0 16px}
   .tabs a{font-size:16px;padding:12px 20px 11px}.bigc .chart{height:clamp(300px,30vh,460px)!important}.chd .ct{font-size:17px}.cs{font-size:14px}.cv b{font-size:30px}
   .pcr{font-size:14px}.pcr b{font-size:18px}.pch b,.abth b{font-size:22px}.abtv{font-size:52px}.tile .v{font-size:36px}}
 @media (min-width:2400px){.brand img{height:64px}.ptitle{font-size:36px}.slicer select{font-size:17px;min-width:190px}.tabs a{font-size:18px}}
@@ -345,6 +356,7 @@ const CFG = {
   //   01 的三份由 Power Automate 从博仁的 OneDrive 自动复制过来（站点里那份勿改）
   files: {
     monthly: [{ at: 'site', path: '01_Monthly and Tender/2025 海外工厂物流月度汇总.xlsx' }, { at: 'site', path: '01_Monthly and Tender/2026 海外工厂物流月度汇总.xlsx' }],
+    monthlyCN: { at: 'site', path: '01_Monthly and Tender/国内工厂物流月度汇总.xlsx' },   // 国内（AICN），每年一页，金额单位 CNY 万元
     tender:  { at: 'site', path: '01_Monthly and Tender/Shipping Tender Info Summary.xlsx' },
     settings:{ at: 'site', path: '02_Platform Settings/settings.json' },   // 业务参数（墨西哥目的港费、ABC 容差、基地名单），不放进网页代码
     oil:     { at: 'site', path: '02_Platform Settings/oil.json' },        // 备用：GitHub 上的 data/market.json 读不到时才用
@@ -500,6 +512,39 @@ function readBlock(rows, plant) {
     });
   }
   return { cur, out, tgt, order };
+}
+
+/* 国内（AICN）：《国内工厂物流月度汇总》每年一页（「2025 汇总」「2026 汇总」），格式照海外「汇总」页。
+   金额单位是第 2 行写的「万元」（CNY 万元）→ ×10,000 换成 CNY；物流费 = 运输费用 + 仓储费用；
+   库存天数直接取国内表「库存天数」那一行（国内自己的算法）。没有总库存的月份不算（和海外一样）。 */
+function domestic(wb) {
+  const months = {}, order = [];
+  wb.SheetNames.filter(n => /汇总/.test(n)).forEach(n => {
+    const rows = rowsOf(wb.Sheets[n]), head = rows[0] || [], k = /万/.test(String((rows[1] || [])[3] || '')) ? 1e4 : 1;
+    rows.slice(2).forEach(r => {
+      const label = String(r[1] ?? '').trim(); if (!label) return;
+      head.forEach((h, j) => {
+        const v = num(r[j]); if (j < 3 || !(h instanceof Date) || v == null) return;
+        const m = ym(new Date(h.getTime() + 432e5)), o = months[m] || (months[m] = { cats: {} });   // 表头是每月 1 号，加半天防时区把日期推到上个月
+        if (/^(Raw Material|Finish Goods)/.test(label)) { const c = catKey(label); o.cats[c] = (o.cats[c] || 0) + v * k; if (!order.includes(c)) order.push(c); }
+        else if (label.startsWith('总库存')) o.total = v * k;
+        else if (label.startsWith('销售额')) o.sales = v * k;
+        else if (label.startsWith('销售成本')) o.cogs = v * k;
+        else if (label.startsWith('运输费用')) o.freight = v * k;
+        else if (label.startsWith('仓储费用')) o.wh = v * k;
+        else if (label.startsWith('库存天数')) o.dio = v;
+      });
+    });
+  });
+  const rows = Object.keys(months).sort(byKey).filter(m => months[m].total).map(m => {
+    const d = months[m], row = { m, cats: {} };
+    Object.entries(d.cats).forEach(([c, v]) => { if (v) row.cats[c] = r2(v); });
+    ['total', 'sales', 'cogs', 'dio', 'freight', 'wh'].forEach(f => { if (d[f] != null) row[f] = r2(d[f]); });
+    if (d.freight != null || d.wh != null) row.logi = r2((d.freight || 0) + (d.wh || 0));
+    if (row.logi != null && row.sales) row.lr = r4(row.logi / row.sales);
+    return row; });
+  return { code: 'AICN', name_zh: '国内（合计）', name_en: 'China (domestic)', erp: null, pilot: false, domestic: true, cur: 'CNY',
+    monthly: rows, target: {}, catOrder: order, catZh: Object.fromEntries(order.map(c => [c, CAT_ZH[c] || c])) };
 }
 
 function monthly(books) {
@@ -717,7 +762,7 @@ async function loadAll(log) {
   log('读取月度汇总、海运竞标、ABC 盘点、PFEP…');
   const tol = settings.abcTol || { A: 0.01, B: 0.02, C: 0.05 }, metaAll = settings.abcSites || {}, pm = settings.pfepSites || {};
   const notFound = p => Object.assign(new Error('找不到 ' + p), { status: 404 });
-  const [mon, tp, mk, tenderUrl, abc, sites, sc] = await Promise.all([
+  const [mon, tp, mk, tenderUrl, abc, sites, sc, cn] = await Promise.all([
     tryRun('月度汇总', async () => { const bs = await Promise.all(F.monthly.map(f => Store.bytes(f)));
       bs.forEach((b, i) => { if (!b) throw notFound(F.monthly[i].path); }); return monthly(bs.map(readBook)); }, { plants: {}, fx: {} }),
     tryRun('海运竞标', async () => { const b = await Store.bytes(F.tender); if (!b) throw notFound(F.tender.path); return tender(readBook(b), settings.mxDestLocal); }, []),
@@ -744,13 +789,18 @@ async function loadAll(log) {
       return out;
     }, []),
     tryRun('市场指数', async () => { const b = await Store.bytes(F.scfi); if (!b) throw notFound(F.scfi.path); return scfi(readBook(b)); }, null),
+    F.monthlyCN ? tryRun('国内汇总', async () => { const b = await Store.bytes(F.monthlyCN); if (!b) throw notFound(F.monthlyCN.path); return domestic(readBook(b)); }, null) : null,
   ]);
+  if (cn && cn.monthly.length) {                                   // 国内：本币就是 CNY，汇率 1
+    mon.plants.AICN = cn;
+    cn.monthly.forEach(r => { (mon.fx[r.m] = mon.fx[r.m] || {}).CNY = 1; });
+  }
   return { generated: ymd(new Date()), fx: mon.fx, plants: mon.plants, tender: tp, oil: mk.oil || {}, sse: mk.sse || null, tenderUrl: tenderUrl ? tenderUrl + (tenderUrl.includes('?') ? '&' : '?') + 'web=1' : null,
     abc, sites, warn, mxDest: settings.mxDestLocal || null, monthlyDueDay: settings.monthlyDueDay || null, abcTarget: settings.abcTarget || null, scfi: sc, logos: { ai: window.LOGO_AI } };
 }
 
 function startApp(D){
-const S = { fplant:'ALL', month:null, page:'overview', lang:'zh', cur:'LOCAL', plant:'AISK', period:(D.tender[D.tender.length-1]||{key:''}).key, tplant:'ALL', site:((D.sites||[]).find(x=>x.pfep&&x.kind!=='demo')||{code:'AISK'}).code, day:1, cgrp:1, abc:'AIMX-Saltillo' };
+const S = { scope:'ALL', fplant:'ALL', month:null, page:'overview', lang:'zh', cur:'LOCAL', plant:'AISK', period:(D.tender[D.tender.length-1]||{key:''}).key, tplant:'ALL', site:((D.sites||[]).find(x=>x.pfep&&x.kind!=='demo')||{code:'AISK'}).code, day:1, cgrp:1, abc:'AIMX-Saltillo' };
 const T = (zh,en)=> S.lang==='zh' ? zh : en;
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const CODES = Object.keys(D.plants);
@@ -985,18 +1035,25 @@ function heatCard(m){
 /* ================= 总览：小图矩阵（每厂一行 × 周转天数 / 物流费率 / 总库存） ================= */
 const OV_CODES=['AIMX','Baxter','AITH','AISK','AITK','AIMA'].filter(c=>D.plants[c]);
 const OV_DIO=OV_CODES.filter(c=>!DIO_EXCL.includes(c));
+/* 总览范围：全球 = 海外 + 国内（AICN），仅海外，仅国内 */
+const SC=()=>D.plants.AICN?S.scope:'OV';
+const AGG=()=>({OV:OV_CODES, CN:['AICN'], ALL:[...OV_CODES,'AICN']})[SC()].filter(c=>D.plants[c]);
+const AGG_DIO=()=>AGG().filter(c=>!DIO_EXCL.includes(c));
+const AGC=()=>SC()==='CN'&&S.cur==='LOCAL'?'CNY':aggCur();          // 只看国内、选本币时用 CNY
+const scopeLab=()=>({ALL:T('全球（海外 + 国内）','Global (overseas + domestic)'), OV:T('海外工厂','Overseas plants'), CN:T('国内（AICN）','Domestic (AICN)')})[SC()];
 function series12(m){
-  const AC=aggCur();
-  const months=[...new Set(OV_CODES.flatMap(c=>D.plants[c].monthly.map(r=>r.m)))].sort().filter(x=>x<=m).slice(-12);
-  const rows=OV_CODES.map(c=>{ const p=D.plants[c], g=f=>months.map(x=>{const r=rowEq(p,x);return r?f(r,x):null;});
-    return {c, p, last:rowAt(p,m), dio:DIO_EXCL.includes(c)?null:g(r=>r.dio??null), lr:g(r=>r.lr??null), inv:g((r,x)=>conv(r.total,p.cur,x)), cur:curOf(p), t:p.target}; });
+  const AC=AGC(), AG=AGG(), AD=AGG_DIO();
+  const months=[...new Set(AG.flatMap(c=>D.plants[c].monthly.map(r=>r.m)))].sort().filter(x=>x<=m).slice(-12);
+  const rowOf=c=>{ const p=D.plants[c], g=f=>months.map(x=>{const r=rowEq(p,x);return r?f(r,x):null;});
+    return {c, p, last:rowAt(p,m), dio:DIO_EXCL.includes(c)?null:g(r=>r.dio??null), lr:g(r=>r.lr??null), inv:g((r,x)=>conv(r.total,p.cur,x)), cur:curOf(p), t:p.target}; };
+  const rows=OV_CODES.map(rowOf), cn=D.plants.AICN?rowOf('AICN'):null;   // 国内单独一块，不算进上面海外合计
   const sv=S.cur; S.cur='USD';
-  const all={c:'ALL', cur:'USD', t:{},
-    dio:months.map(x=>{let w=0,s=0;OV_DIO.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.dio!=null){const v=usd(r.total,p,x)||0;s+=r.dio*v;w+=v;}});return w?s/w:null;}),
-    lr:months.map(x=>{let s=0,l=0;OV_CODES.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.sales&&r.logi!=null){s+=usd(r.sales,p,x);l+=usd(r.logi,p,x);}});return s?l/s:null;}),
-    inv:months.map(x=>OV_CODES.reduce((s,c)=>{const p=D.plants[c],r=rowAt(p,x);return s+(r?toCur(r.total,p,r.m,AC)||0:0);},0))};
+  const all={c:'ALL', cur:AC, t:{},
+    dio:months.map(x=>{let w=0,s=0;AD.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.dio!=null){const v=usd(r.total,p,x)||0;s+=r.dio*v;w+=v;}});return w?s/w:null;}),
+    lr:months.map(x=>{let s=0,l=0;AG.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.sales&&r.logi!=null){s+=usd(r.sales,p,x);l+=usd(r.logi,p,x);}});return s?l/s:null;}),
+    inv:months.map(x=>AG.reduce((s,c)=>{const p=D.plants[c],r=rowAt(p,x);return s+(r?toCur(r.total,p,r.m,AC)||0:0);},0))};
   S.cur=sv;
-  return {months, rows, all};
+  return {months, rows, all, cn};
 }
 /* 小趋势线：按格子实际宽度画；超目标的线段为橙色；鼠标悬停显示每月数值 */
 function sparkSvg(el, ys, months, target, fmt, big){
@@ -1036,15 +1093,15 @@ function yoyChart(id,Y,valAt,tipF,axF,tg,tgLab,col,cut){
 }
 /* 总览：任意月份的全部工厂合计（周转天数按库存加权、不含摩洛哥；物流费率与总库存折合计币种） */
 function aggAt(x){
-  if(!OV_CODES.some(c=>rowEq(D.plants[c],x))) return null;
-  const AC=aggCur(), sv=S.cur; S.cur='USD';
-  let w=0,s=0; OV_DIO.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.dio!=null){const v=usd(r.total,p,x)||0;s+=r.dio*v;w+=v;}});
-  let sa=0,l=0; OV_CODES.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.sales&&r.logi!=null){sa+=usd(r.sales,p,x);l+=usd(r.logi,p,x);}});
-  const inv=OV_CODES.reduce((a,c)=>{const p=D.plants[c],r=rowAt(p,x);return a+(r?toCur(r.total,p,r.m,AC)||0:0);},0);
+  const AG=AGG(); if(!AG.some(c=>rowEq(D.plants[c],x))) return null;
+  const AC=AGC(), sv=S.cur; S.cur='USD';
+  let w=0,s=0; AGG_DIO().forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.dio!=null){const v=usd(r.total,p,x)||0;s+=r.dio*v;w+=v;}});
+  let sa=0,l=0; AG.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.sales&&r.logi!=null){sa+=usd(r.sales,p,x);l+=usd(r.logi,p,x);}});
+  const inv=AG.reduce((a,c)=>{const p=D.plants[c],r=rowAt(p,x);return a+(r?toCur(r.total,p,r.m,AC)||0:0);},0);
   S.cur=sv; return {dio:w?s/w:null, lr:sa?l/sa:null, inv};
 }
 function pgOverview(){
-  const m=S.month, {months, rows, all}=series12(m);
+  const m=S.month, {months, rows, all, cn}=series12(m);
   const last=a=>{ for(let i=a.length-1;i>=0;i--) if(a[i]!=null) return [a[i], a.slice(0,i).reverse().find(v=>v!=null)]; return [null,null]; };
   const chg=(a,kind)=>{ const [n,p]=last(a); if(n==null||p==null) return ''; const df=n-p;
     const col=Math.abs(df)<1e-9||kind==='inv'?'var(--ink2)':df>0?'var(--crit)':'var(--good)';
@@ -1054,21 +1111,27 @@ function pgOverview(){
   const pv=(r,a,t,f)=>{ const [n]=last(a||[]); if(n==null) return `<span class="lab">–</span>`; return `<b class="${t!=null&&n>t?'over':''}">${f(n)}</b>`; };
   const Y=+m.slice(0,4), vs=T(`：${Y} 对比 ${Y-1}`,`: ${Y} vs ${Y-1}`);
   let h=`<div class="g3">
-    ${big('o1',T('库存周转天数','Inventory Days')+vs,T('全部工厂 · 按库存金额加权 · 不含摩洛哥','All plants · weighted · excl. Morocco'),all.dio,v=>Math.round(v)+T(' 天',' d'),'dio')}
-    ${big('o2',T('物流费 / 销售额','Logistics / Sales')+vs,T('全部工厂 · 折 USD 合计','All plants · in USD'),all.lr,v=>pct(v),'lr')}
-    ${big('o3',T('总库存','Total Inventory')+vs,T('全部工厂 · 单位 ','All plants · in ')+aggCur(),all.inv,v=>money(v)+' '+aggCur(),'inv')}
-  </div>
-  <div class="sech"><span>${T('各工厂','Plants')} · ${m}</span><span class="lab">${T('点工厂查看月度库存明细 · 橙色 = 超目标','Click a plant for monthly detail · orange = over target')}</span></div>
+    ${big('o1',T('库存周转天数','Inventory Days')+vs,SC()==='CN'?T('国内表的库存天数','Domestic method'):T('按库存金额加权 · 不含摩洛哥','Weighted by inventory · excl. Morocco'),all.dio,v=>Math.round(v)+T(' 天',' d'),'dio')}
+    ${big('o2',T('物流费 / 销售额','Logistics / Sales')+vs,SC()==='CN'?T('运输 + 仓储','Freight + storage'):T('折 USD 合计','In USD'),all.lr,v=>pct(v),'lr')}
+    ${big('o3',T('总库存','Total Inventory')+vs,T('单位 ','In ')+AGC(),all.inv,v=>money(v)+' '+AGC(),'inv')}
+  </div>${SC()==='ALL'?`<p class="ovnote">${T('全球 = 海外工厂 + 国内（AICN）。国内的库存天数是国内表自己的口径，物流费 = 运输 + 仓储。','Global = overseas plants + domestic (AICN). Domestic inventory days use its own method; logistics = freight + storage.')}</p>`:''}
+  `+(SC()==='CN'?'':`<div class="sech"><span>${T('海外工厂','Overseas plants')} · ${m}</span><span class="lab">${T('点工厂查看月度库存明细 · 橙色 = 超目标','Click a plant for monthly detail · orange = over target')}</span></div>
   <div class="pg">`+rows.map(r=>`<a class="pc" data-p="${r.c}">
       <div class="pch"><b>${r.c}</b><span>${pname(r.c)}</span>${r.p.monthly.length&&latest(r.p).m<expM?`<small class="up">${T(`最新 ${latest(r.p).m}，缺 ${expM}`,`Latest ${latest(r.p).m}; ${expM} missing`)}</small>`:''}</div>
       <div class="pcr"><span>${T('周转天数','Inv. days')}</span>${r.dio?pv(r,r.dio,r.t.dio,v=>Math.round(v)+T(' 天',' d')):`<span class="lab">${T('不计入','Excl.')}</span>`}</div>
       <div class="pcr"><span>${T('物流费率','Logistics')}</span>${pv(r,r.lr,r.t.lr,v=>pct(v))}</div>
-      <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(r,r.inv,null,v=>money(v)+' '+r.cur)}</div></a>`).join('')+`</div>`;
+      <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(r,r.inv,null,v=>money(v)+' '+r.cur)}</div></a>`).join('')+`</div>`);
+  if(cn&&SC()!=='OV') h+=`<div class="sech"><span>${T('国内工厂','Domestic plants')} · ${m}</span><span class="lab">${T('来自《国内工厂物流月度汇总》，单位 CNY 万元，网页换成 CNY','From the domestic monthly summary (CNY 10k, shown in CNY)')}</span></div>
+  <div class="pg"><a class="pc" data-p="AICN">
+      <div class="pch"><b>AICN</b><span>${pname('AICN')}</span>${cn.p.monthly.length&&latest(cn.p).m<expM?`<small class="up">${T(`最新 ${latest(cn.p).m}，缺 ${expM}`,`Latest ${latest(cn.p).m}; ${expM} missing`)}</small>`:''}</div>
+      <div class="pcr"><span>${T('库存天数','Inv. days')}<small>${T('国内口径','domestic')}</small></span>${pv(cn,cn.dio,null,v=>Math.round(v)+T(' 天',' d'))}</div>
+      <div class="pcr"><span>${T('物流费率','Logistics')}<small>${T('运输 + 仓储','freight + storage')}</small></span>${pv(cn,cn.lr,null,v=>pct(v))}</div>
+      <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(cn,cn.inv,null,v=>money(v)+' '+cn.cur)}</div></a></div>`;
   return [h,()=>{
     const A={}, ag=k=>(k in A)?A[k]:(A[k]=aggAt(k)), V=f=>k=>{ const a=ag(k); return a?a[f]:null; };
     yoyChart('o1',Y,V('dio'),v=>v.toFixed(1)+T(' 天',' d'),v=>Math.round(v),null,null,css('--accent2'));
     yoyChart('o2',Y,V('lr'),v=>(v*100).toFixed(2)+'%',v=>(v*100).toFixed(1)+'%',null,null,css('--s3'));
-    yoyChart('o3',Y,V('inv'),v=>money(v)+' '+aggCur(),v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':money(v),null,null,css('--s7'));
+    yoyChart('o3',Y,V('inv'),v=>money(v)+' '+AGC(),v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':money(v),null,null,css('--s7'));
     document.querySelectorAll('a.pc').forEach(a=>a.onclick=()=>{ S.plant=a.dataset.p; S.page='inventory'; render(); window.scrollTo(0,0); });
   }];
 }
@@ -1491,7 +1554,8 @@ function pgPfep(){
 function pgData(){
   const lastM=c=>{const p=D.plants[c];return p.monthly.length?latest(p).m:'–';};
   const rows=[
-    [T('① 月度库存明细','① Monthly inventory'),T('OneDrive《2025/2026 海外工厂物流月度汇总》「汇总」','OneDrive monthly summary'),T('总部','HQ'),T('每月','Monthly'),CODES.map(c=>`${c} ${lastM(c)}`).join(' · '),CODES.some(c=>lastM(c)<expM)?'warn':'good'],
+    [T('① 月度库存明细','① Monthly inventory'),T('OneDrive《2025/2026 海外工厂物流月度汇总》「汇总」','OneDrive monthly summary'),T('总部','HQ'),T('每月','Monthly'),CODES.filter(c=>c!=='AICN').map(c=>`${c} ${lastM(c)}`).join(' · '),CODES.filter(c=>c!=='AICN').some(c=>lastM(c)<expM)?'warn':'good'],
+    ...(D.plants.AICN?[[T('①b 国内月度汇总','①b Domestic monthly'),T('SharePoint 01_Monthly and Tender《国内工厂物流月度汇总》，单位 CNY 万元','SharePoint domestic monthly summary, CNY 10k'),T('国内提供，总部整理','Domestic team / HQ'),T('每月','Monthly'),`AICN ${lastM('AICN')}`,lastM('AICN')<expM?'warn':'good']]:[]),
     [T('② 海运竞标','② Sea tender'),T('OneDrive《Shipping Tender Info Summary》，每期一张表','OneDrive tender summary'),T('总部','HQ'),T('每月','Monthly'),`${TP.length} ${T('期','rounds')}，${T('最新','latest')} ${TP[TP.length-1].key}`,'good'],
     [T('③ 件号级库存','③ Part-level stock'),T('有 ERP：导出；无 ERP：SharePoint 模版','ERP export or SharePoint template'),T('工厂 / ERP 导出人','Plant / ERP exporter'),T('每月','Monthly'),D.sites.map(s=>`${s.code} ${s.parts&&s.parts.length?(s.kind==='demo'?T('演示 ','demo ')+s.stockAsOf:s.stockAsOf):T('无','none')}`).join(' · '),'warn'],
     [T('④ ABC 盘点记录','④ ABC count records'),T('SharePoint 04_ABC盘点，每厂一个文件','SharePoint 04_ABC'),T('工厂','Plant'),T('每天追加','Daily'),D.sites.map(s=>`${s.code} ${s.counts&&s.counts.length?T('演示','demo'):T('无','none')}`).join(' · '),'warn'],
@@ -1512,7 +1576,7 @@ const sl=(id,label,opts,val)=>`<label class="slicer">${label}<select id="${id}">
 function slicers(){
   const pl=[...new Set(TP.flatMap(p=>p.lanes.map(l=>l.plant)))];
   const site=()=>sl('sl-site',T('工厂','Plant'),D.sites.map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):s.kind==='demo'?T('（演示）',' (demo)'):'')]),S.site);
-  return ({overview:()=>sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
+  return ({overview:()=>(D.plants.AICN?`<div class="slicer">${T('范围','Scope')}${seg('scope',[['ALL',T('全球','Global')],['OV',T('仅海外','Overseas')],['CN',T('仅国内','Domestic')]])}</div>`:'')+sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     inventory:()=>sl('sl-iplant',T('工厂','Plant'),CODES.map(c=>[c,c]),S.plant)+sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     tender:()=>sl('sl-period',T('截至期次','Up to round'),TP.slice().reverse().map(p=>[p.key,p.key]),S.period),
     count:()=>!S.abcOpen?'':sl('sl-abc',T('基地','Site'),[...(D.abc||[]).filter(x=>x.region!=='CN'),...(D.abc||[]).filter(x=>x.region==='CN')].map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):s.kind==='demo'?T('（演示）',' (demo)'):'')]),S.abc), pfep:site, data:()=>''})[S.page]();
@@ -1522,7 +1586,7 @@ function render(){
   charts.forEach(c=>c.dispose()); charts=[];
   const P=PAGES.find(p=>p[0]===S.page), i=PAGES.indexOf(P);
   document.getElementById('hdr').innerHTML=`<div class="hd"><div class="brand"><img src="${D.logos.ai}" alt="Air International Thermal Systems"></div>
-    <div class="ptitle">${S.page==='overview'?T(...PT.overview):T(P[1],P[2])}<small>${T(...SUB[S.page])}</small></div>
+    <div class="ptitle">${S.page==='overview'?T(...({ALL:['全球工厂 KPI · 总览','Global Plant KPI · Overview'],OV:PT.overview,CN:['国内工厂 KPI · 总览','Domestic Plant KPI · Overview']})[SC()]):T(P[1],P[2])}<small>${S.page==='overview'?T(...({ALL:['海外 + 国内运营概况','Overseas and domestic at a glance'],OV:SUB.overview,CN:['国内运营概况','Domestic at a glance']})[SC()]):T(...SUB[S.page])}</small></div>
     <div class="slicers">${slicers()}
     <label class="slicer">${T('币种','Currency')}<select id="sl-cur"><option value="LOCAL" ${S.cur==='LOCAL'?'selected':''}>${T('本币','Local')}</option><option value="USD" ${S.cur==='USD'?'selected':''}>USD</option><option value="CNY" ${S.cur==='CNY'?'selected':''}>CNY</option></select></label>
     <label class="slicer">${T('语言','Language')}<select id="sl-lang"><option value="zh" ${S.lang==='zh'?'selected':''}>中文</option><option value="en" ${S.lang==='en'?'selected':''}>English</option></select></label></div></div>
