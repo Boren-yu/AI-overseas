@@ -289,6 +289,17 @@ a.abtc:hover{border-color:var(--accent2);transform:translateY(-2px)}
 a.abtc .pcf{margin-top:auto}
 .tag{display:inline-block;font-size:11px;font-style:normal;font-weight:500;padding:2px 8px;border-radius:999px;background:rgba(240,164,0,.14);color:var(--warn);white-space:nowrap}
 .tag.gray{background:var(--grid);color:var(--muted)}
+.abt+.sech{margin-top:30px}
+.abst{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;margin-top:12px}
+.abst i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.abst.l0{color:var(--good);background:rgba(26,158,75,.12)} .abst.l1{color:var(--warn);background:rgba(240,164,0,.14)} .abst.l2{color:var(--crit);background:rgba(229,72,59,.12)} .abst.l3{color:var(--muted);background:var(--grid)}
+.abtv.bad{color:var(--crit)}
+.abtv em{display:block;font-style:normal;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:2px}
+.pcr span small{font-size:11px;color:var(--muted);margin-left:6px}
+.pcr b small{font-size:11px;font-weight:500;color:var(--muted);margin-left:4px}
+.pcr b small.r{color:var(--crit)} .pcr b small.g{color:var(--good)}
+.abwhy{font-size:12px;line-height:1.5;margin:8px 0 2px;padding:6px 10px;border-radius:8px;background:var(--hover);color:var(--ink2)}
+.abwhy.l2{border-left:3px solid var(--crit)} .abwhy.l1{border-left:3px solid var(--warn)} .abwhy.l0{border-left:3px solid var(--good)}
 .abcback{margin:-8px 0 14px}
 .abcback a{display:inline-block;padding:4px 14px 4px 10px;border:1px solid var(--border);border-radius:999px;color:var(--ink2);cursor:pointer;font-size:13px}
 .abcback a:hover{border-color:var(--accent2);color:var(--accent2)}
@@ -659,7 +670,7 @@ async function abcSite(code, meta, tol, log) {
     return { code, wh, zh: meta.zh || (demoDir ? '演示 · 模拟数据' : code), en: meta.en || (demoDir ? 'Demo · simulated data' : code),
       kind: demoDir ? 'demo' : meta.kind === 'pilot' ? 'pilot' : 'live',   // 新版是基地的真实文件；只有 -Demo 文件夹算演示
       fmt: 'v2', tol, parts: x.parts, days: order.map(o => x.days[o]), counts: x.counts, erpDates: snaps.map(s => s[0]),
-      plan: x.plan, freq: x.freq, unc: x.unc, approved: x.approved };
+      plan: x.plan, freq: x.freq, unc: x.unc, approved: x.approved, region: meta.region || null };
   }
   const parts = [], pidx = {}, days = [], didx = {}, counts = [];
   for (const [ci, c] of ['A', 'B', 'C'].entries()) {
@@ -681,7 +692,7 @@ async function abcSite(code, meta, tol, log) {
   const order = days.map((_, i) => i).sort((a, b) => byKey(days[a], days[b])), remap = {}; order.forEach((o, i) => remap[o] = i);
   counts.forEach(x => x[0] = remap[x[0]]);
   log(`ABC ${code}：${parts.length} 个件号，${counts.length} 条盘点`);
-  return { code, wh, zh: meta.zh || code, en: meta.en || code, kind: meta.kind || 'live', tol, parts, days: order.map(o => days[o]), counts, erpDates: snaps.map(x => x[0]) };
+  return { code, wh, zh: meta.zh || code, en: meta.en || code, kind: meta.kind || 'live', region: meta.region || null, tol, parts, days: order.map(o => days[o]), counts, erpDates: snaps.map(x => x[0]) };
 }
 
 /* ⑤ PFEP：基地文件夹里第一个 xlsx 的「PFEP」页 */
@@ -718,7 +729,7 @@ async function loadAll(log) {
       const dirs = ((await Store.list(F.abc)) || []).filter(x => x.folder).map(x => x.name);
       const codes = [...Object.keys(metaAll).filter(c => dirs.includes(c)), ...dirs.filter(c => !(c in metaAll))];
       const out = await Promise.all(codes.map(c => abcSite(c, metaAll[c] || {}, tol, log)));
-      (settings.abcExpect || []).filter(c => !codes.includes(c)).forEach(c => out.push({ code: c, kind: 'pilot', tol, parts: [], days: [], counts: [], erpDates: [] }));
+      (settings.abcExpect || []).filter(c => !codes.includes(c)).forEach(c => out.push({ code: c, kind: 'pilot', region: (metaAll[c] || {}).region || null, tol, parts: [], days: [], counts: [], erpDates: [] }));
       return out;
     }, []),
     tryRun('PFEP', async () => {
@@ -735,7 +746,7 @@ async function loadAll(log) {
     tryRun('市场指数', async () => { const b = await Store.bytes(F.scfi); if (!b) throw notFound(F.scfi.path); return scfi(readBook(b)); }, null),
   ]);
   return { generated: ymd(new Date()), fx: mon.fx, plants: mon.plants, tender: tp, oil: mk.oil || {}, sse: mk.sse || null, tenderUrl: tenderUrl ? tenderUrl + (tenderUrl.includes('?') ? '&' : '?') + 'web=1' : null,
-    abc, sites, warn, mxDest: settings.mxDestLocal || null, monthlyDueDay: settings.monthlyDueDay || null, scfi: sc, logos: { ai: window.LOGO_AI } };
+    abc, sites, warn, mxDest: settings.mxDestLocal || null, monthlyDueDay: settings.monthlyDueDay || null, abcTarget: settings.abcTarget || null, scfi: sc, logos: { ai: window.LOGO_AI } };
 }
 
 function startApp(D){
@@ -1215,20 +1226,25 @@ function pgTender(){
 function siteBar(){ return ''; }
 function pilotEmpty(s, what){ return `<div class="empty"><b>${s.code} ${T('还没有数据','has no data yet')}</b><br>${T(`AISK 没有 ERP，${what}由工厂按总部模版每月更新到 SharePoint。站点和模版建好、AISK 上传第一份后，这里自动出现。<br>在那之前，可以切到 Saltillo 或 Baxter，用它们现有的表看这个模块的效果。`,`AISK has no ERP; the plant will update ${what} monthly on SharePoint using the HQ template. Switch to Saltillo or Baxter to preview this module.`)}</div>`; }
 
-/* ABC：某基地最近一周准确率、两个仓近 4 周准确率、反复不准件号数（口径同盘点分析） */
+/* ABC：某基地最近一周准确率、执行率、差异金额，两个仓近 4 周准确率、反复不准件号数（口径同盘点分析）
+   最近一周 = 最后一次盘点和最后一个已过的计划盘点日里晚的那天所在的周：停盘了也会显示出来 */
+const ABT = Object.assign({acc:0.95, exec:0.95}, D.abcTarget||{});   // 目标：SharePoint settings.json 的 abcTarget
 function abcStats(s){
   if(!s||!s.parts||!s.parts.length||!s.days||!s.days.length) return null;
   const P=s.parts, tol=s.tol, day=s.days.map(d=>new Date(d+'T00:00:00'));
   const monday=d=>{ const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); x.setHours(0,0,0,0); return +x; };
-  const lw=monday(day[day.length-1]), pw=lw-7*864e5, w4=lw-21*864e5;
+  const due=s.plan?['A','B','C'].flatMap(c=>s.plan[c]||[]).filter(d=>d<D.generated).sort().pop():null;
+  const ref=[s.days[s.days.length-1],due].filter(Boolean).sort().pop();
+  const lw=monday(new Date(ref+'T00:00:00')), pw=lw-7*864e5, w4=lw-21*864e5;
   const ok=(q,b,c)=>b==null?null:(b===0?q===0:Math.abs(q-b)<=tol[c]*b);
-  let n=0,g=0,np=0,gp=0; const wh={rm:[0,0],sm:[0,0]}, miss={}, N={A:0,B:0,C:0};
+  let n=0,g=0,np=0,gp=0,v=0,vp=0; const wh={rm:[0,0],sm:[0,0]}, miss={}, N={A:0,B:0,C:0};
   P.forEach(p=>N[p[2]]++);
-  s.counts.forEach(r=>{ const c=P[r[1]][2], w=monday(day[r[0]]), oR=ok(r[2],r[4],c), oS=ok(r[3],r[5],c), good=oR!==false&&oS!==false;
-    if(w===lw){ n++; if(good) g++; } else if(w===pw){ np++; if(good) gp++; }
+  s.counts.forEach(r=>{ const c=P[r[1]][2], pr=P[r[1]][4], w=monday(day[r[0]]), oR=ok(r[2],r[4],c), oS=ok(r[3],r[5],c), good=oR!==false&&oS!==false;
+    if(w===lw){ n++; if(good) g++; if(pr!=null){ vp++; v+=Math.abs((r[2]-(r[4]??r[2]))*pr)+Math.abs((r[3]-(r[5]??r[3]))*pr); } } else if(w===pw){ np++; if(good) gp++; }
     if(w>=w4){ if(oR!=null){ wh.rm[0]++; if(oR) wh.rm[1]++; } if(oS!=null){ wh.sm[0]++; if(oS) wh.sm[1]++; } if(!good) miss[r[1]]=(miss[r[1]]||0)+1; } });
+  const ex=s.plan?abcPlanEx(s,abcDone(s),['A','B','C'],d=>{ const t=+new Date(d+'T00:00:00'); return t>=lw&&t<lw+7*864e5; }):null;
   return {acc:n?g/n:null,prev:np?gp/np:null,rm:wh.rm[0]?wh.rm[1]/wh.rm[0]:null,sm:wh.sm[0]?wh.sm[1]/wh.sm[0]:null,
-    rep:Object.values(miss).filter(v=>v>=3).length,asOf:s.days[s.days.length-1],N,
+    rep:Object.values(miss).filter(v=>v>=3).length,asOf:ref,N,ex,val:n&&vp>n*0.5?v:null,
     from4:(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date(w4))};   // 近 4 周从哪天起
 }
 /* 盘点频次（各基地 ABC_Count.xlsx 分类页的 Count frequency 三格） */
@@ -1237,6 +1253,19 @@ const FREQ_L=f=>({day:T('每天盘','Daily'),week:T('每周盘','Weekly'),'2week
 /* 盘点日没有当天的 ERP 导出：账面只能用之前最近的一份，中间的收货、领料会算成差异 */
 function abcNoErp(s){ if(s.kind==='demo') return []; const E=(s.erpDates||[]).slice().sort();
   return (s.days||[]).filter(d=>!E.includes(d)).map(d=>({d, used:E.filter(x=>x<=d).pop()||E[0]||null})); }
+/* 基地小方块的结论：lvl 0 达标、1 需关注、2 未达标；why = 要点进去看的原因 */
+function abcStatus(s,x){
+  const why=[]; let lvl=0; const gap=(a,t)=>((t-a)*100).toFixed(1)+'pt';
+  if(x.acc==null){ lvl=2; why.push(T('最近一周没有盘点记录','No counts in the latest week')); }
+  else if(x.acc<ABT.acc){ lvl=2; why.push(T(`准确率比目标低 ${gap(x.acc,ABT.acc)}`,`Accuracy ${gap(x.acc,ABT.acc)} below target`)); }
+  if(x.ex!=null&&x.ex<ABT.exec){ lvl=2; why.push(T(`执行率比目标低 ${gap(x.ex,ABT.exec)}`,`Execution ${gap(x.ex,ABT.exec)} below target`)); }
+  const ne=abcNoErp(s).filter(y=>y.d>=x.from4).length;
+  if(x.rep){ lvl=Math.max(lvl,1); why.push(T(`${x.rep} 个件号反复不准`,`${x.rep} repeat offenders`)); }
+  if(ne){ lvl=Math.max(lvl,1); why.push(T(`${ne} 天缺当天 ERP 导出`,`${ne} days without same-day ERP`)); }
+  return {lvl, why};
+}
+const ABST=[['达标','On target','l0'],['需关注','Watch','l1'],['未达标','Below target','l2'],['未开始','Not started','l3']];
+const abPill=i=>`<span class="abst ${ABST[i][2]}"><i></i>${T(ABST[i][0],ABST[i][1])}</span>`;
 function abcDone(s){ const o={}; s.counts.forEach(r=>{ const k=s.parts[r[1]][2]+'|'+s.days[r[0]]; (o[k]=o[k]||new Set()).add(r[1]); }); return o; }
 function abcPlanEx(s, done, cs, keep){ const N={A:0,B:0,C:0}; s.parts.forEach(p=>N[p[2]]++); let need=0, got=0;
   cs.forEach(c=>(s.plan[c]||[]).filter(d=>d<D.generated&&keep(d)).forEach(d=>{ need+=N[c]; got+=Math.min(N[c],(done[c+'|'+d]||{size:0}).size); }));
@@ -1245,10 +1274,9 @@ function abcPlanEx(s, done, cs, keep){ const N={A:0,B:0,C:0}; s.parts.forEach(p=
 function abcIdle(s){
   const P=s.parts||[], N={A:0,B:0,C:0}; P.forEach(p=>N[p[2]]++);
   const all=s.plan?[...new Set(['A','B','C'].flatMap(c=>N[c]?s.plan[c]||[]:[]))].sort():[], nx=all.find(d=>d>=D.generated), missed=all.filter(d=>d<D.generated).length;
-  if(!P.length) return `<div class="abtv none">${T('未开始','Not started')}</div><div class="abtd">${s.unc?T(`${s.unc} 个件号待基地分类`,`${s.unc} parts awaiting classification`):T('还没有 A/B/C 清单和盘点记录','No lists or counts yet')}</div>`;
-  return `<div class="abtv none">${T('未开始','Not started')}</div><div class="abtd">${nx?T(`下次盘点 ${nx}`,`Next count ${nx}`):T('还没有排盘点日期','No count dates yet')}</div>
+  if(!P.length) return `${abPill(3)}<div class="abtv none">${s.unc?T('等基地分类','Awaiting classes'):T('等 A/B/C 清单','Awaiting A/B/C list')}</div><div class="abtd">${s.unc?T(`${s.unc} 个件号待基地在 D 列选 A/B/C`,`${s.unc} parts awaiting A/B/C in column D`):(s.fmt==='v2'?T('ABC_Count.xlsx 里还没有件号','No parts in ABC_Count.xlsx yet'):T('文件夹里还没有 ABC_Count.xlsx','No ABC_Count.xlsx in the folder yet'))}</div>`;
+  return `${abPill(missed?2:3)}<div class="abtv none">${missed?T('没有盘点记录','No counts'):nx?T(`${nx.slice(5)} 开始盘`,`Starts ${nx.slice(5)}`):T('还没排日期','No dates yet')}</div><div class="abtd">${missed?T(`已过 ${missed} 个盘点日没有记录`,`${missed} past count days with no counts`):nx?T(`第一次盘点 ${nx}`,`First count ${nx}`):''}</div>
     <div class="pcr"><span>A / B / C</span><b>${N.A} / ${N.B} / ${N.C}</b></div>
-    ${missed?`<div class="pcr"><span>${T('已过的盘点日','Past count days')}</span><b class="over">${T(`${missed} 天没有记录`,`${missed} with no counts`)}</b></div>`:''}
     ${s.unc?`<div class="pcr"><span>${T('待分类','Unclassified')}</span><b>${s.unc}</b></div>`:''}
     ${s.fmt==='v2'?`<div class="pcr"><span>${T('总部批准','HQ approval')}</span><b class="${s.approved?'':'over'}">${s.approved||T('待批准','Pending')}</b></div>`:''}`;
 }
@@ -1263,20 +1291,27 @@ function abcPlanCard(s){
 }
 function pgCount(){
   if(S.abcOpen){ const [h,a]=pgCountSite(); return [`<div class="abcback"><a data-abcback="1">‹ ${T('全部基地','All sites')}</a></div>`+h,a]; }
-  const AS=D.abc||[];
-  const h=`<div class="sech"><span>${T('各基地','Sites')}</span><span class="lab">${T('准确率为最近一周；点基地看盘点分析','Accuracy = last week · click a site for analysis')}</span></div>
-  <div class="abt">`+AS.map(s=>{ const x=abcStats(s), d=x&&x.prev!=null?x.acc-x.prev:null;
+  const AS=D.abc||[], CN=AS.filter(s=>s.region==='CN'), OV=AS.filter(s=>s.region!=='CN');   // settings.json abcSites 里 region: CN = 国内工厂
+  const tile=s=>{ const x=abcStats(s), d=x&&x.prev!=null&&x.acc!=null?x.acc-x.prev:null, st=x?abcStatus(s,x):null;
+    const tgt=(v,t)=>v==null?'':`<small class="${v<t?'r':'g'}">${T('目标','target')} ${pct(t,0)}</small>`;
     return `<a class="abtc" data-abc="${s.code}">
       <div class="abth"><div><b>${s.code}</b><span>${T(s.zh||s.code,s.en||s.code)}</span></div>${s.kind==='demo'?`<i class="tag">${T('演示','Demo')}</i>`:s.kind==='pilot'?`<i class="tag gray">${T('试点','Pilot')}</i>`:''}</div>
-      ${x?`<div class="abtv">${x.acc!=null?(x.acc*100).toFixed(1):'–'}<span>%</span></div>
-      <div class="abtd ${d==null?'':d>=0?'g':'r'}">${d==null?'':(d>=0?'▲ ':'▼ ')+(Math.abs(d)*100).toFixed(1)+'pt '+T('较前一周','WoW')}</div>
-      <div class="pcr"><span>${T('原材料仓 / WIP 线边','Raw / WIP')}</span><b>${pct(x.rm,0)} / ${pct(x.sm,0)}</b></div>
-      <div class="pcr"><span>${T('反复不准','Repeat offenders')}</span><b class="${x.rep?'over':''}">${x.rep}</b></div>
-      <div class="pcr"><span>A / B / C</span><b>${x.N.A} / ${x.N.B} / ${x.N.C}</b></div>
-      ${(()=>{ const m=abcNoErp(s).filter(y=>y.d>=x.from4); return m.length?`<div class="pcr"><span>${T('缺当天 ERP 导出','No same-day ERP')}</span><b class="over">${T(`${m.length} 天`,`${m.length} days`)}</b></div>`:''; })()}
+      ${x?`${abPill(st.lvl)}
+      <div class="abtv${x.acc!=null&&x.acc<ABT.acc?' bad':''}">${x.acc!=null?(x.acc*100).toFixed(1):'–'}<span>%</span><em>${T('准确率','accuracy')} · ${T('目标','target')} ${pct(ABT.acc,0)}</em></div>
+      <div class="abtd ${d==null?'':d>=0?'g':'r'}">${d==null?T('最近一周','Latest week'):(d>=0?'▲ ':'▼ ')+(Math.abs(d)*100).toFixed(1)+'pt '+T('较前一周','WoW')}</div>
+      <div class="pcr"><span>${T('执行率','Execution')}<small>${T('最近一周','latest week')}</small></span><b class="${x.ex!=null&&x.ex<ABT.exec?'over':''}">${x.ex==null?'–':pct(x.ex,0)}${tgt(x.ex,ABT.exec)}</b></div>
+      ${x.val!=null?`<div class="pcr"><span>${T('差异金额','Variance')}<small>${T('最近一周','latest week')}</small></span><b>${money(x.val)} <small>USD</small></b></div>`:''}
+      <div class="pcr"><span>${T('反复不准','Repeat offenders')}<small>${T('近 4 周','4 wks')}</small></span><b class="${x.rep?'over':''}">${x.rep}<small>${T(' 个件号',' parts')}</small></b></div>
+      ${st.why.length?`<div class="abwhy l${st.lvl}">${T('要看：','Check: ')}${st.why.join(T('；','; '))}</div>`:`<div class="abwhy l0">${T('准确率、执行率都达标，没有要特别看的','Accuracy and execution on target; nothing to flag')}</div>`}
       <div class="pcf">${T('截至','As of')} ${x.asOf} · ${T('分析','Analysis')} →</div>`
       :abcIdle(s)}
-    </a>`; }).join('')+`</div>`;
+    </a>`; };
+  const lvlOf=s=>{ const x=abcStats(s); if(x) return abcStatus(s,x).lvl; const P=s.parts||[]; const N={A:0,B:0,C:0}; P.forEach(p=>N[p[2]]++);
+    return P.length&&s.plan&&['A','B','C'].some(c=>N[c]&&(s.plan[c]||[]).some(d=>d<D.generated))?2:3; };
+  const sum=list=>{ const n=[0,0,0,0]; list.forEach(s=>n[lvlOf(s)]++); return ABST.map((a,i)=>n[i]?`${T(a[0],a[1])} ${n[i]}`:'').filter(Boolean).join(' · '); };
+  const goal=T(`目标：准确率 ≥ ${pct(ABT.acc,0)}，执行率 ≥ ${pct(ABT.exec,0)}`,`Target: accuracy ≥ ${pct(ABT.acc,0)}, execution ≥ ${pct(ABT.exec,0)}`);
+  const sec=(zh,en,list)=>list.length?`<div class="sech"><span>${T(zh,en)}</span><span class="lab">${sum(list)} · ${goal}</span></div><div class="abt">${list.map(tile).join('')}</div>`:'';
+  const h=sec('海外工厂','Overseas plants',OV)+sec('国内工厂','Domestic plants',CN);
   return [h,()=>{}];
 }
 function pgCountSite(){
@@ -1480,7 +1515,7 @@ function slicers(){
   return ({overview:()=>sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     inventory:()=>sl('sl-iplant',T('工厂','Plant'),CODES.map(c=>[c,c]),S.plant)+sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     tender:()=>sl('sl-period',T('截至期次','Up to round'),TP.slice().reverse().map(p=>[p.key,p.key]),S.period),
-    count:()=>!S.abcOpen?'':sl('sl-abc',T('基地','Site'),(D.abc||[]).map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):s.kind==='demo'?T('（演示）',' (demo)'):'')]),S.abc), pfep:site, data:()=>''})[S.page]();
+    count:()=>!S.abcOpen?'':sl('sl-abc',T('基地','Site'),[...(D.abc||[]).filter(x=>x.region!=='CN'),...(D.abc||[]).filter(x=>x.region==='CN')].map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):s.kind==='demo'?T('（演示）',' (demo)'):'')]),S.abc), pfep:site, data:()=>''})[S.page]();
 }
 const SUB={overview:['海外工厂运营概况','Overseas plants at a glance'],inventory:['各工厂每月库存，来自月度汇总','Monthly inventory by plant'],tender:['每月海运招标结果','Monthly sea freight tender'],count:['各基地自定义 A/B/C 件号，盘点结果对 ERP 账面','Site-defined A/B/C parts, counts vs ERP book'],pfep:['包装利用率和集装箱利用率','Packaging and container utilization'],data:['每项数据从哪来','Where each dataset comes from']};
 function render(){
