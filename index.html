@@ -384,6 +384,7 @@ function mockStore() {
       return [...html.matchAll(/href="([^"?]+)"/g)].map(m => decodeURIComponent(m[1])).filter(n => n !== '../')
         .map(n => ({ name: n.replace(/\/$/, ''), folder: n.endsWith('/'), modified: null }));
     },
+    async fetchUrl() { return null; },
     async webUrl() { return null; },
     async signOut() { location.reload(); },
   };
@@ -429,11 +430,15 @@ function spStore() {
       if (!r.ok) { const e = new Error(r.status + ' ' + fullPath(f) + (sub ? '/' + sub : '')); e.status = r.status; throw e; } return r.arrayBuffer(); },
     async json(f) { const b = await this.bytes(f); return b ? JSON.parse(new TextDecoder().decode(b)) : null; },
     async list(f, sub) {
-      let url = `${await item(f, sub)}:/children?$select=name,folder,file,lastModifiedDateTime&$top=500`, out = [];
-      while (url) { const r = await raw(url); if (r.status === 404) return null; const j = await r.json(); if (!r.ok) throw new Error(r.status + ' ' + (j.error?.message || ''));
+      const sel = 'name,folder,file,lastModifiedDateTime';
+      let url = `${await item(f, sub)}:/children?$select=${sel},@microsoft.graph.downloadUrl&$top=500`, out = [];
+      while (url) { let r = await raw(url); if (r.status === 404) return null;
+        if (r.status === 400 && url.includes('downloadUrl')) { url = url.replace(',@microsoft.graph.downloadUrl', ''); r = await raw(url); }   // 万一不支持选下载地址，就照旧只列文件
+        const j = await r.json(); if (!r.ok) throw new Error(r.status + ' ' + (j.error?.message || ''));
         out.push(...j.value); url = j['@odata.nextLink']; }
-      return out.map(x => ({ name: x.name, folder: !!x.folder, modified: x.lastModifiedDateTime }));
+      return out.map(x => ({ name: x.name, folder: !!x.folder, modified: x.lastModifiedDateTime, url: x['@microsoft.graph.downloadUrl'] || null }));
     },
+    async fetchUrl(u) { const r = await fetch(u); return r.ok ? r.arrayBuffer() : null; },   // 列表里带的临时下载地址，不用再经过 Graph
     async webUrl(f) { try { return (await g(`${await item(f)}?$select=webUrl`)).webUrl; } catch (e) { return null; } },
     async signOut() { await app.logoutRedirect({ account: acct, postLogoutRedirectUri: redirectUri }); },
   };
@@ -639,7 +644,7 @@ function nameCell(wb, n) {
 }
 /* 新版 ABC_Count.xlsx：分类页按 E 列公式的同一个规则编号（A 列有件号、D 列有分类才算，A-1、A-2…；▼ 标题行 D 列是空的），
    盘点页第 k 行 = 「类别-k」；第 1 行每两列一个日期（总部按频次预排），下面是原材料仓、WIP 两列实盘数 */
-function abcV2(wb, snaps, price) {
+function abcV2(wb, snaps, price, cut = '') {
   const ap = nameCell(wb, 'HQ_Approved'), cn = ap && wb.Sheets[ap.sheet] ? ap.sheet : wb.SheetNames[0];
   const last = snaps.length ? snaps[snaps.length - 1][1] : {}, key = {}, seq = {}, parts = [];
   let unc = 0;
@@ -660,7 +665,7 @@ function abcV2(wb, snaps, price) {
     for (let j = 4; j < head.length; j += 2) {
       const d = isoDay(head[j]); if (!d) continue;
       plan[c].push(d);
-      const snap = [...snaps].reverse().find(x => x[0] <= d) || snaps[0];
+      const snap = d < cut ? null : ([...snaps].reverse().find(x => x[0] <= d) || snaps[0]);
       for (let i = 2; i < rows.length; i++) {
         const pi = key[c + '-' + (i - 1)], rm = num(rows[i][j]), wip = num(rows[i][j + 1]);
         if (pi == null || (rm == null && wip == null)) continue;
@@ -688,35 +693,60 @@ function erpStock(wb, wh) {
   });
   return { stock: out, price };
 }
+/* 下载列表里的文件：有临时下载地址就直接下（少一次 Graph 跳转），不行再走 Graph */
+async function getBytes(f, sub, item) {
+  if (item && item.url) { try { const b = await Store.fetchUrl(item.url); if (b) return b; } catch (e) { /* 走下面 */ } }
+  return Store.bytes(f, sub);
+}
+const erpDay = x => { const m = x.name.match(/_(\d{8})/); return m ? `${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6, 8)}` : (x.modified || '').slice(0, 10); };
+/* ABC_Count.xlsx 里真正盘过的日期（第 1 行的日期下面有任何一个数） */
+function abcCountDays(wb) {
+  const out = new Set();
+  ['A', 'B', 'C'].forEach(c => { const rows = rowsOf(wb.Sheets[c]), head = rows[0] || [];
+    for (let j = 4; j < head.length; j += 2) { const d = isoDay(head[j]); if (!d) continue;
+      for (let i = 2; i < rows.length; i++) if (num(rows[i][j]) != null || num(rows[i][j + 1]) != null) { out.add(d); break; } } });
+  return [...out].sort();
+}
+const ERP_WEEKS = 13;                           // 盘点页看最近 12 周（多留 1 周余量）；更早的盘点不算准确率，也就不用读那时候的 ERP 导出
+
 async function abcSite(code, meta, tol, log) {
   const demoDir = /-demo$/i.test(code);           // 文件夹名以 -Demo 结尾 = 演示文件（如 AIMX-Puebla-Demo）：网页标「演示」，仓库名取前一段（Puebla）
   const f = CFG.files.abc, wh = meta.wh || (demoDir ? code.split('-').slice(-2)[0] : code.split('-').pop());
   const files = await Store.list(f, code) || [];
   const erpName = files.some(x => x.folder && x.name === 'ERP Stock') ? 'ERP Stock' : 'ERP库存';
-  const erpDir = (await Store.list(f, code + '/' + erpName)) || [];
-  const snaps = [], price = {};
-  const erpFiles = erpDir.filter(x => !x.folder && /\.xlsx?$/i.test(x.name));
   const v2 = files.some(x => x.name === 'ABC_Count.xlsx');          // 有新版就只读新版
-  const nms = v2 ? ['ABC_Count.xlsx'] : ['A', 'B', 'C'].map(c => [`${c}_Count.xlsx`, `${c}类盘点.xlsx`].find(n => files.some(x => x.name === n)));
-  const [erpBufs, abcBufs] = await Promise.all([                    // 同时下载，省时间
-    Promise.all(erpFiles.map(x => Store.bytes(f, code + '/' + erpName + '/' + x.name))),
-    Promise.all(nms.map(n => n ? Store.bytes(f, code + '/' + n) : null))]);
-  erpFiles.forEach((x, i) => {
-    const m = x.name.match(/_(\d{8})/), d = m ? `${m[1].slice(0, 4)}-${m[1].slice(4, 6)}-${m[1].slice(6, 8)}` : (x.modified || '').slice(0, 10);
-    if (!erpBufs[i]) return;
-    const e = erpStock(readBook(erpBufs[i]), wh); snaps.push([d, e.stock]); Object.assign(price, e.price);
-  });
-  snaps.sort((a, b) => byKey(a[0], b[0]));
+  const snaps = [], price = {};
+  const readErp = async xs => {
+    const bufs = await Promise.all(xs.map(x => getBytes(f, code + '/' + erpName + '/' + x.name, x)));
+    xs.forEach((x, i) => { if (!bufs[i]) return; const e = erpStock(readBook(bufs[i]), wh); snaps.push([x.d, e.stock]); Object.assign(price, e.price); });
+    snaps.sort((p, q) => byKey(p[0], q[0]));
+  };
   if (v2) {
-    const x = abcBufs[0] ? abcV2(readBook(abcBufs[0]), snaps, price) : { parts: [], days: [], counts: [], plan: null, freq: null, unc: 0, approved: null };
+    const [erpDir, abcBuf] = await Promise.all([Store.list(f, code + '/' + erpName),
+      getBytes(f, code + '/ABC_Count.xlsx', files.find(x => x.name === 'ABC_Count.xlsx'))]);
+    const erpFiles = (erpDir || []).filter(x => !x.folder && /\.xlsx?$/i.test(x.name)).map(x => ({ ...x, d: erpDay(x) }))
+      .sort((p, q) => byKey(p.d + p.name, q.d + q.name));
+    const wb = abcBuf ? readBook(abcBuf) : null;
+    // 只下最近 12 周盘点日要用的导出（当天的，没有就之前最近的一份），再加最新一份（件号名称、单位）
+    const cdays = wb ? abcCountDays(wb) : [], ref = cdays.length ? cdays[cdays.length - 1] : ymd(new Date());
+    const cut = ymd(new Date(Date.parse(ref + 'T12:00:00') - ERP_WEEKS * 7 * 864e5));
+    const pick = d => { let p = null; erpFiles.forEach(x => { if (x.d <= d) p = x; }); return p || erpFiles[0]; };
+    const need = new Set(cdays.filter(d => d >= cut).map(pick).filter(Boolean));
+    if (erpFiles.length) need.add(erpFiles[erpFiles.length - 1]);
+    await readErp(erpFiles.filter(x => need.has(x)));
+    const x = wb ? abcV2(wb, snaps, price, cut) : { parts: [], days: [], counts: [], plan: null, freq: null, unc: 0, approved: null };
     const order = x.days.map((_, i) => i).sort((a, b) => byKey(x.days[a], x.days[b])), remap = {}; order.forEach((o, i) => remap[o] = i);
     x.counts.forEach(r => r[0] = remap[r[0]]);
-    log(`ABC ${code}：ABC_Count.xlsx，${x.parts.length} 个件号` + (x.unc ? `（另有 ${x.unc} 个待分类）` : '') + `，${x.counts.length} 条盘点`);
+    log(`ABC ${code}：ABC_Count.xlsx，${x.parts.length} 个件号` + (x.unc ? `（另有 ${x.unc} 个待分类）` : '') + `，${x.counts.length} 条盘点，读了 ${snaps.length}/${erpFiles.length} 份 ERP 导出`);
     return { code, wh, zh: meta.zh || (demoDir ? '演示 · 模拟数据' : code), en: meta.en || (demoDir ? 'Demo · simulated data' : code),
       kind: demoDir ? 'demo' : meta.kind === 'pilot' ? 'pilot' : 'live',   // 新版是基地的真实文件；只有 -Demo 文件夹算演示
-      fmt: 'v2', tol, parts: x.parts, days: order.map(o => x.days[o]), counts: x.counts, erpDates: snaps.map(s => s[0]),
+      fmt: 'v2', tol, parts: x.parts, days: order.map(o => x.days[o]), counts: x.counts, erpDates: [...new Set(erpFiles.map(e => e.d))], erpRead: snaps.length,
       plan: x.plan, freq: x.freq, unc: x.unc, approved: x.approved, region: meta.region || null };
   }
+  const erpDir = (await Store.list(f, code + '/' + erpName)) || [];
+  const erpFiles = erpDir.filter(x => !x.folder && /\.xlsx?$/i.test(x.name)).map(x => ({ ...x, d: erpDay(x) }));
+  const nms = ['A', 'B', 'C'].map(c => [`${c}_Count.xlsx`, `${c}类盘点.xlsx`].find(n => files.some(x => x.name === n)));
+  const [, abcBufs] = await Promise.all([readErp(erpFiles), Promise.all(nms.map(n => n ? Store.bytes(f, code + '/' + n) : null))]);
   const parts = [], pidx = {}, days = [], didx = {}, counts = [];
   for (const [ci, c] of ['A', 'B', 'C'].entries()) {
     if (!abcBufs[ci]) continue;
@@ -754,15 +784,16 @@ function pfepRows(wb) {
 }
 
 /* 全部读一遍 → 和原来 window.DATA 一样的结构 */
-async function loadAll(log) {
+/* 第一段：总览要的数据（月度汇总、竞标、市场、国内），读完就先画页面 */
+async function loadCore(log) {
   const warn = [], F = CFG.files;
   const tryRun = async (name, fn, dflt) => { try { return await fn(); } catch (e) { if (e.message === 'redirect') throw e; warn.push(`${name}：${e.status === 403 || e.status === 401 ? '没有权限' : e.status === 404 ? '找不到文件' : e.message}`); return dflt; } };
   const settings = await tryRun('平台设置', () => Store.json(F.settings), null) || {};
   if (!settings.mxDestLocal) warn.push('平台设置里没有墨西哥目的港本地费，墨西哥航线没有补');
-  log('读取月度汇总、海运竞标、ABC 盘点、PFEP…');
+  log('读取月度汇总、海运竞标…');
   const tol = settings.abcTol || { A: 0.01, B: 0.02, C: 0.05 }, metaAll = settings.abcSites || {}, pm = settings.pfepSites || {};
   const notFound = p => Object.assign(new Error('找不到 ' + p), { status: 404 });
-  const [mon, tp, mk, tenderUrl, abc, sites, sc, cn] = await Promise.all([
+  const [mon, tp, mk, tenderUrl, sc, cn] = await Promise.all([
     tryRun('月度汇总', async () => { const bs = await Promise.all(F.monthly.map(f => Store.bytes(f)));
       bs.forEach((b, i) => { if (!b) throw notFound(F.monthly[i].path); }); return monthly(bs.map(readBook)); }, { plants: {}, fx: {} }),
     tryRun('海运竞标', async () => { const b = await Store.bytes(F.tender); if (!b) throw notFound(F.tender.path); return tender(readBook(b), settings.mxDestLocal); }, []),
@@ -770,6 +801,23 @@ async function loadAll(log) {
     fetch(CFG.market, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null)
       .then(async m => m && m.oil ? m : { oil: (await tryRun('原油价格', () => Store.json(F.oil), null)) || {} }),
     Store.webUrl(F.tender),
+    tryRun('市场指数', async () => { const b = await Store.bytes(F.scfi); if (!b) throw notFound(F.scfi.path); return scfi(readBook(b)); }, null),
+    F.monthlyCN ? tryRun('国内汇总', async () => { const b = await Store.bytes(F.monthlyCN); if (!b) throw notFound(F.monthlyCN.path); return domestic(readBook(b)); }, null) : null,
+  ]);
+  if (cn && cn.monthly.length) {                                   // 国内：本币就是 CNY，汇率 1
+    mon.plants.AICN = cn;
+    cn.monthly.forEach(r => { (mon.fx[r.m] = mon.fx[r.m] || {}).CNY = 1; });
+  }
+  return { generated: ymd(new Date()), fx: mon.fx, plants: mon.plants, tender: tp, oil: mk.oil || {}, sse: mk.sse || null, tenderUrl: tenderUrl ? tenderUrl + (tenderUrl.includes('?') ? '&' : '?') + 'web=1' : null,
+    abc: null, sites: null, settings, warn, mxDest: settings.mxDestLocal || null, monthlyDueDay: settings.monthlyDueDay || null, abcTarget: settings.abcTarget || null, scfi: sc, logos: { ai: window.LOGO_AI } };
+}
+
+/* 第二段：ABC 盘点、PFEP（文件多），页面出来以后在后台读 */
+async function loadLazy(D, log = () => {}) {
+  const warn = [], F = CFG.files, settings = D.settings || {};
+  const tryRun = async (name, fn, dflt) => { try { return await fn(); } catch (e) { if (e.message === 'redirect') throw e; warn.push(`${name}：${e.status === 403 || e.status === 401 ? '没有权限' : e.status === 404 ? '找不到文件' : e.message}`); return dflt; } };
+  const tol = settings.abcTol || { A: 0.01, B: 0.02, C: 0.05 }, metaAll = settings.abcSites || {}, pm = settings.pfepSites || {};
+  const [abc, sites] = await Promise.all([
     tryRun('ABC 盘点', async () => {
       const dirs = ((await Store.list(F.abc)) || []).filter(x => x.folder).map(x => x.name);
       const codes = [...Object.keys(metaAll).filter(c => dirs.includes(c)), ...dirs.filter(c => !(c in metaAll))];
@@ -783,20 +831,13 @@ async function loadAll(log) {
         const xs = ((await Store.list(F.pfep, c)) || []).filter(x => !x.folder && /\.xlsx$/i.test(x.name));
         const m = pm[c] || {}, s = { code: c, plant: m.plant || c.split('-')[0], zh: m.zh || c, en: m.en || c, cur: m.cur || 'USD', kind: m.kind || 'live' };
         const pick = xs.find(x => !/样例|sample/i.test(x.name)) || xs[0];    // 有正式文件就不读样例
-        if (pick) s.pfep = pfepRows(readBook(await Store.bytes(F.pfep, c + '/' + pick.name)));
+        if (pick) s.pfep = pfepRows(readBook(await getBytes(F.pfep, c + '/' + pick.name, pick)));
         return s; }));
       (settings.pfepExpect || []).filter(c => !out.some(s => s.code === c)).forEach(c => out.unshift({ code: c, plant: c, zh: c, en: c, kind: 'pilot' }));
       return out;
     }, []),
-    tryRun('市场指数', async () => { const b = await Store.bytes(F.scfi); if (!b) throw notFound(F.scfi.path); return scfi(readBook(b)); }, null),
-    F.monthlyCN ? tryRun('国内汇总', async () => { const b = await Store.bytes(F.monthlyCN); if (!b) throw notFound(F.monthlyCN.path); return domestic(readBook(b)); }, null) : null,
   ]);
-  if (cn && cn.monthly.length) {                                   // 国内：本币就是 CNY，汇率 1
-    mon.plants.AICN = cn;
-    cn.monthly.forEach(r => { (mon.fx[r.m] = mon.fx[r.m] || {}).CNY = 1; });
-  }
-  return { generated: ymd(new Date()), fx: mon.fx, plants: mon.plants, tender: tp, oil: mk.oil || {}, sse: mk.sse || null, tenderUrl: tenderUrl ? tenderUrl + (tenderUrl.includes('?') ? '&' : '?') + 'web=1' : null,
-    abc, sites, warn, mxDest: settings.mxDestLocal || null, monthlyDueDay: settings.monthlyDueDay || null, abcTarget: settings.abcTarget || null, scfi: sc, logos: { ai: window.LOGO_AI } };
+  return { abc, sites, warn };
 }
 
 function startApp(D){
@@ -837,7 +878,7 @@ function laneChanges(k){
 }
 
 /* ---------- 件号级：ABC（启动时分一次，之后固定） ---------- */
-const site = c => D.sites.find(s=>s.code===c);
+const site = c => (D.sites||[]).find(s=>s.code===c);
 function abc(s){
   if(!s.parts||!s.parts.length) return null;
   const rows = s.parts.map(p=>({...p, value:(p.qty!=null&&p.price!=null)?p.qty*p.price:null}));
@@ -936,7 +977,7 @@ function issues(){
   Object.entries(ups).forEach(([pl,ls])=>{ const avg=ls.reduce((x,l)=>x+l.chg,0)/ls.length, mx=ls.slice().sort((a,b)=>b.chg-a.chg)[0];
     add(2,pl,T('竞标','Tender'),T(`${k} 有 ${ls.length} 条航线每柜总价比上期涨 10% 以上，平均 +${pct(avg,0)}；涨最多的是 ${mx.cons} → ${mx.cnee}（+${pct(mx.chg,0)}）`,`${ls.length} lanes up ≥10% vs previous round, avg +${pct(avg,0)}; largest ${mx.cons} → ${mx.cnee} (+${pct(mx.chg,0)})`),'tender',{plant:pl}); });
   const noFwd=TP[TP.length-1].lanes.filter(l=>!l.fwd); if(noFwd.length) add(2,'—',T('竞标','Tender'),T(`${k} 有 ${noFwd.length} 条航线没写中标货代`,`${noFwd.length} lanes in ${k} have no forwarder`),'tender');
-  D.sites.forEach(s=>{
+  (D.sites||[]).forEach(s=>{
     if(s.kind==='pilot'&&!(s.parts&&s.parts.length)) { add(2,s.code,T('试点','Pilot'),T('还没有上传库存、ABC 盘点、PFEP 模版数据（SharePoint 站点和模版待建）','No template data uploaded yet (SharePoint site and templates pending)'),'count',{site:s.code}); return; }
     const a=abc(s); if(!a) return;
     const np=a.rows.filter(r=>r.noPrice); if(np.length) add(2,s.code,T('库存','Stock'),T(`${np.length} 个原材料没有单价，排不了 ABC，暂按 C 类`,`${np.length} raw materials have no price; counted as C for now`),'count',{site:s.code});
@@ -995,7 +1036,7 @@ function aggKpi(m){
     t: one ? one.target : {}, invMom: trend.length>1&&trend[trend.length-2] ? (trend[trend.length-1]-trend[trend.length-2])/trend[trend.length-2] : null };
 }
 function abcExec(){
-  const ss = (S.fplant==='ALL' ? D.sites : D.sites.filter(s=>s.code===siteOfPlant(S.fplant)));
+  const ss = (S.fplant==='ALL' ? (D.sites||[]) : (D.sites||[]).filter(s=>s.code===siteOfPlant(S.fplant)));
   let need=0, got=0, demo=false;
   ss.forEach(s=>{ if(!s.parts||!s.parts.length) return; const a=abc(s), e=execution(s,a); if(!e) return; demo=demo||s.kind==='demo'; e.cls.forEach(x=>{need+=x.need; got+=x.got;}); });
   return need ? {v:got/need, demo} : null;
@@ -1296,7 +1337,7 @@ function abcStats(s){
   if(!s||!s.parts||!s.parts.length||!s.days||!s.days.length) return null;
   const P=s.parts, tol=s.tol, day=s.days.map(d=>new Date(d+'T00:00:00'));
   const monday=d=>{ const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); x.setHours(0,0,0,0); return +x; };
-  const due=s.plan?['A','B','C'].flatMap(c=>s.plan[c]||[]).filter(d=>d<D.generated).sort().pop():null;
+  const due=s.plan&&s.kind!=='demo'?['A','B','C'].flatMap(c=>s.plan[c]||[]).filter(d=>d<D.generated).sort().pop():null;   // 演示文件是固定的模拟数据，只按实际盘点日算
   const ref=[s.days[s.days.length-1],due].filter(Boolean).sort().pop();
   const lw=monday(new Date(ref+'T00:00:00')), pw=lw-7*864e5, w4=lw-21*864e5;
   const ok=(q,b,c)=>b==null?null:(b===0?q===0:Math.abs(q-b)<=tol[c]*b);
@@ -1384,7 +1425,7 @@ function pgCountSite(){
   const tol=s.tol, P=s.parts, CL=['A','B','C'], BC={A:'--abcA',B:'--abcB',C:'--abcC'};
   const WN={rm:T('原材料仓','Raw material'),sm:T('WIP 线边','WIP (shop floor)')};
   const N={}; CL.forEach(c=>N[c]=P.filter(p=>p[2]===c).length);
-  const PL=s.plan||null, dueAll=PL?CL.flatMap(c=>N[c]?(PL[c]||[]).filter(d=>d<D.generated):[]).sort():[];
+  const PL=s.plan||null, dueAll=PL&&s.kind!=='demo'?CL.flatMap(c=>N[c]?(PL[c]||[]).filter(d=>d<D.generated):[]).sort():[];
   const day=s.days.map(d=>new Date(d+'T00:00:00')), lastS=[s.days[s.days.length-1],dueAll[dueAll.length-1]].filter(Boolean).sort().pop(), last=new Date(lastS+'T00:00:00');
   const monday=d=>{ const x=new Date(d); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; }, iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const W=[]; { let w=monday(last); for(let i=0;i<12;i++){ W.unshift(iso(w)); w=new Date(w); w.setDate(w.getDate()-7);} }
@@ -1557,9 +1598,9 @@ function pgData(){
     [T('① 月度库存明细','① Monthly inventory'),T('OneDrive《2025/2026 海外工厂物流月度汇总》「汇总」','OneDrive monthly summary'),T('总部','HQ'),T('每月','Monthly'),CODES.filter(c=>c!=='AICN').map(c=>`${c} ${lastM(c)}`).join(' · '),CODES.filter(c=>c!=='AICN').some(c=>lastM(c)<expM)?'warn':'good'],
     ...(D.plants.AICN?[[T('①b 国内月度汇总','①b Domestic monthly'),T('SharePoint 01_Monthly and Tender《国内工厂物流月度汇总》，单位 CNY 万元','SharePoint domestic monthly summary, CNY 10k'),T('国内提供，总部整理','Domestic team / HQ'),T('每月','Monthly'),`AICN ${lastM('AICN')}`,lastM('AICN')<expM?'warn':'good']]:[]),
     [T('② 海运竞标','② Sea tender'),T('OneDrive《Shipping Tender Info Summary》，每期一张表','OneDrive tender summary'),T('总部','HQ'),T('每月','Monthly'),`${TP.length} ${T('期','rounds')}，${T('最新','latest')} ${TP[TP.length-1].key}`,'good'],
-    [T('③ 件号级库存','③ Part-level stock'),T('有 ERP：导出；无 ERP：SharePoint 模版','ERP export or SharePoint template'),T('工厂 / ERP 导出人','Plant / ERP exporter'),T('每月','Monthly'),D.sites.map(s=>`${s.code} ${s.parts&&s.parts.length?(s.kind==='demo'?T('演示 ','demo ')+s.stockAsOf:s.stockAsOf):T('无','none')}`).join(' · '),'warn'],
+    [T('③ 件号级库存','③ Part-level stock'),T('有 ERP：导出；无 ERP：SharePoint 模版','ERP export or SharePoint template'),T('工厂 / ERP 导出人','Plant / ERP exporter'),T('每月','Monthly'),(D.sites||[]).map(s=>`${s.code} ${s.parts&&s.parts.length?(s.kind==='demo'?T('演示 ','demo ')+s.stockAsOf:s.stockAsOf):T('无','none')}`).join(' · '),'warn'],
     [T('④ ABC 盘点记录','④ ABC count records'),T('SharePoint 04_ABC盘点，每厂一个文件','SharePoint 04_ABC'),T('工厂','Plant'),T('每天追加','Daily'),D.sites.map(s=>`${s.code} ${s.counts&&s.counts.length?T('演示','demo'):T('无','none')}`).join(' · '),'warn'],
-    [T('⑤ PFEP','⑤ PFEP'),T('SharePoint 05_PFEP；模版 v0.1 草案','SharePoint 05_PFEP; template v0.1'),T('工厂','Plant'),T('有变更时，至少每季度','On change, quarterly check'),D.sites.map(s=>`${s.code} ${!s.pfep?T('无','none'):s.kind==='demo'?T('演示','demo'):s.pfep.length+T(' 个件号',' parts')}`).join(' · '),'warn'],
+    [T('⑤ PFEP','⑤ PFEP'),T('SharePoint 05_PFEP；模版 v0.1 草案','SharePoint 05_PFEP; template v0.1'),T('工厂','Plant'),T('有变更时，至少每季度','On change, quarterly check'),(D.sites||[]).map(s=>`${s.code} ${!s.pfep?T('无','none'):s.kind==='demo'?T('演示','demo'):s.pfep.length+T(' 个件号',' parts')}`).join(' · '),'warn'],
   ];
   return [`<div class="card"><h3>${T('五项数据从哪来','Where the data comes from')}</h3><p class="note">${T('平台只读数据，不产生数据；数据错了回源头改','Read-only; fix data at the source')}</p><table><thead><tr><th>${T('数据','Data')}</th><th>${T('来源','Source')}</th><th>${T('谁维护','Owner')}</th><th>${T('频率','Frequency')}</th><th>${T('当前状态','Status')}</th></tr></thead><tbody>`+
     rows.map(r=>`<tr><td><b>${r[0]}</b></td><td style="white-space:normal">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td style="white-space:normal"><span class="chip"><i style="background:var(--${r[5]})"></i>${r[4]}</span></td></tr>`).join('')+`</tbody></table></div>
@@ -1575,7 +1616,7 @@ const PT={overview:['海外工厂 KPI · 总览','Overseas Plant KPI · Overview
 const sl=(id,label,opts,val)=>`<label class="slicer">${label}<select id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${String(val)===String(v)?'selected':''}>${l}</option>`).join('')}</select></label>`;
 function slicers(){
   const pl=[...new Set(TP.flatMap(p=>p.lanes.map(l=>l.plant)))];
-  const site=()=>sl('sl-site',T('工厂','Plant'),D.sites.map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):s.kind==='demo'?T('（演示）',' (demo)'):'')]),S.site);
+  const site=()=>sl('sl-site',T('工厂','Plant'),(D.sites||[]).map(s=>[s.code,s.code+(s.kind==='pilot'?T('（试点）',' (pilot)'):s.kind==='demo'?T('（演示）',' (demo)'):'')]),S.site);
   return ({overview:()=>(D.plants.AICN?`<div class="slicer">${T('范围','Scope')}${seg('scope',[['ALL',T('全球','Global')],['OV',T('仅海外','Overseas')],['CN',T('仅国内','Domestic')]])}</div>`:'')+sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     inventory:()=>sl('sl-iplant',T('工厂','Plant'),CODES.map(c=>[c,c]),S.plant)+sl('sl-month',T('月份','Month'),MONTHS.map(m=>[m,m]),S.month),
     tender:()=>sl('sl-period',T('截至期次','Up to round'),TP.slice().reverse().map(p=>[p.key,p.key]),S.period),
@@ -1591,7 +1632,9 @@ function render(){
     <label class="slicer">${T('币种','Currency')}<select id="sl-cur"><option value="LOCAL" ${S.cur==='LOCAL'?'selected':''}>${T('本币','Local')}</option><option value="USD" ${S.cur==='USD'?'selected':''}>USD</option><option value="CNY" ${S.cur==='CNY'?'selected':''}>CNY</option></select></label>
     <label class="slicer">${T('语言','Language')}<select id="sl-lang"><option value="zh" ${S.lang==='zh'?'selected':''}>中文</option><option value="en" ${S.lang==='en'?'selected':''}>English</option></select></label></div></div>
     <nav class="tabs">${PAGES.map(p=>`<a class="${S.page===p[0]?'on':''}" data-page="${p[0]}">${T(p[1],p[2])}</a>`).join('')}</nav>`;
-  const pg={overview:pgOverview,inventory:pgInventory,tender:pgTender,count:pgCount,pfep:pgPfep,data:pgData}[S.page];
+  const waiting=(S.page==='count'&&D.abc==null)||(S.page==='pfep'&&D.sites==null);   // 盘点、PFEP 在后台读，还没读完
+  const pg=waiting?()=>[`<div class="empty"><b>${T('正在读取盘点和 PFEP 数据…','Loading count and PFEP data…')}</b><br>${T('读完会自动显示，不用刷新','This page fills in by itself when ready')}</div>`,()=>{}]
+    :{overview:pgOverview,inventory:pgInventory,tender:pgTender,count:pgCount,pfep:pgPfep,data:pgData}[S.page];
   const [body,after]=pg();
   document.getElementById('main').innerHTML=body;
   const on=(id,k)=>{const el=document.getElementById(id); if(el) el.onchange=e=>{S[k]=e.target.value; render();};};
@@ -1606,6 +1649,9 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-set]'); if(b){const k=b.dataset.set, v=b.dataset.v; S[k]=(k==='day')?+v:v; render();}
 });
 window.addEventListener('resize',()=>charts.forEach(c=>c.resize()));
+/* 后台读完盘点、PFEP：PFEP 默认基地换成有数据的那个；正在看盘点 / PFEP / 数据来源就刷新 */
+window.onLazyData=()=>{ if(S.site==='AISK') S.site=((D.sites||[]).find(x=>x.pfep&&x.kind!=='demo')||{code:'AISK'}).code;
+  if(['count','pfep','data'].includes(S.page)) render(); };
 render();
 }
 /* ---------- 启动：登录 → 读数 → 画页面 ---------- */
@@ -1618,15 +1664,17 @@ render();
     const me = await Store.signIn();
     if (!me) return;                                   // 跳转去登录了
     log(`${me.name}，正在从 OneDrive / SharePoint 读取最新数据…`);
-    const DATA = await loadAll(log);
+    const DATA = await loadCore(log);
     window.DATA = DATA;
     if (!DATA.tender.length && !Object.keys(DATA.plants).length) throw Object.assign(new Error('读不到月度汇总和海运竞标'), { hint: true });
     startApp(DATA);
-    if (DATA.warn.length) {
-      const w = document.createElement('div'); w.className = 'bootwarn';
-      w.innerHTML = `<b>有 ${DATA.warn.length} 项数据没读到：</b>${DATA.warn.map(x => `<span>${x}</span>`).join('')}<button onclick="this.parentNode.remove()">×</button>`;
-      document.querySelector('.app').insertBefore(w, main);
-    }
+    const warnBar = list => { if (!list.length) return; const w = document.createElement('div'); w.className = 'bootwarn';
+      w.innerHTML = `<b>有 ${list.length} 项数据没读到：</b>${list.map(x => `<span>${x}</span>`).join('')}<button onclick="this.parentNode.remove()">×</button>`;
+      document.querySelector('.app').insertBefore(w, main); };
+    warnBar(DATA.warn);
+    // ABC 盘点、PFEP 在后台读，读完通知页面（在那几页的话自动刷新）
+    loadLazy(DATA).then(x => { DATA.abc = x.abc; DATA.sites = x.sites; DATA.warn.push(...x.warn); warnBar(x.warn); if (window.onLazyData) window.onLazyData(); })
+      .catch(e => { if (e.message !== 'redirect') warnBar(['ABC 盘点 / PFEP：' + e.message]); });
   } catch (e) {
     if (e.message === 'redirect') return;
     hdr.innerHTML = '';
