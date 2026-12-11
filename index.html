@@ -87,6 +87,7 @@ main{max-width:2400px;margin:0 auto;padding:24px clamp(16px,2.6vw,56px) 48px}
 .note{font-size:12px;color:var(--muted);margin:0 0 12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
 .grid2>.card{margin-bottom:0}
+.grid2>*,.row1>*,.g3>*,.g4>*,.md>*{min-width:0}   /* 网格里的卡片不许被里面的图例、表格撑宽（手机上会整页左右晃） */
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:20px}
 .tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
 .tile .k{font-size:12px;color:var(--ink2)}
@@ -103,6 +104,7 @@ th{font-weight:600;color:var(--ink2);font-size:12px;position:sticky;top:0;backgr
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 tbody tr:hover{background:var(--hover)}
 .scroll{max-height:440px;overflow:auto;border:1px solid var(--grid);border-radius:10px}
+.tw{overflow-x:auto}   /* 卡片里的表格：手机上放不下就在框里横着滑，不撑宽整页 */
 .empty{padding:36px;text-align:center;color:var(--ink2);border:1px dashed var(--axis);border-radius:var(--radius);margin-bottom:20px;background:var(--surface)}
 .banner{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:var(--hover);font-size:13px;margin-bottom:14px}
 .banner.demo{border-color:var(--warn);background:rgba(240,164,0,.07)}
@@ -144,6 +146,7 @@ tr.hrow.sel td:first-child{box-shadow:inset 4px 0 0 var(--gold)}
 @media (max-width:1100px){.row1,.grid2{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
 @media (max-width:640px){.bin,main{padding-left:16px;padding-right:16px}.g4{grid-template-columns:1fr}.kbox{grid-template-columns:1fr}.kbox>div+div{border-left:0;border-top:1px solid var(--border);padding-top:8px;margin-top:8px}}
 /* 手机：页头不固定（博仁 12-10 确认）；品牌条缩小，页签整行可横滑，筛选铺满两边 */
+@media (max-width:640px){.chd{flex-wrap:wrap}.chd .cv{flex-wrap:wrap;max-width:100%}.pch b:has(.pm){column-gap:6px}.pch b .pm{font-size:10px;padding:0 6px}}
 @media (max-width:640px){header.pbi{position:static}
   .bar1 .bin{height:48px;gap:12px}.brand{padding:2px 6px}.brand img{height:22px}.boards{flex:1 1 auto;gap:12px}.boards button{font-size:14px;padding:0}.boards.en button{font-size:13px}.boards .bl{display:none}.boards .bs{display:inline}
   .lang select{height:28px;padding:0 22px 0 8px;font-size:12px;background-position:right 6px center}
@@ -232,6 +235,8 @@ a.pc:hover{border-color:var(--accent2);transform:translateY(-2px)}
 .pch span{display:block;font-size:12px;color:var(--muted)}
 .pch small{display:block;font-size:11px}
 .pch small.up{color:var(--crit)}
+.pch b:has(.pm){display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}   /* 放不下时标签换到下一行、靠左，不缩进 */
+.pch b .pm{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;line-height:16px;font-weight:500;font-style:normal;letter-spacing:.2px;color:var(--crit);background:rgba(229,72,59,.08)}
 .pcr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-top:1px solid var(--grid);font-size:12px;color:var(--ink2)}
 .pcr b{font-size:15px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pcr b.over{color:var(--gaugeBad)}
@@ -343,7 +348,7 @@ a.abtc .pcf{margin-top:auto}
 /* 大屏 */
 @media (min-width:1900px){body{font-size:15px}.bar1 .bin{height:60px;gap:34px}.brand img{height:36px}.boards{gap:32px}.boards button{font-size:17px}.lang select{height:34px;font-size:15px}.bar2 .bin{min-height:58px}.tabs{min-height:58px;margin-left:-20px}.slicer{height:40px;font-size:13px}.slicer select{height:38px;font-size:15px}.slicer .seg{height:36px}.slicer .seg button{font-size:15px;height:32px;line-height:32px;padding:0 14px}
   .tabs a{font-size:16px;padding:0 20px}.bigc .chart{height:clamp(300px,30vh,460px)!important}.chd .ct{font-size:17px}.cs{font-size:14px}.cv b{font-size:30px}
-  .pcr{font-size:14px}.pcr b{font-size:18px}.pch b,.abth b{font-size:22px}.abtv{font-size:52px}.tile .v{font-size:36px}}
+  .pcr{font-size:14px}.pcr b{font-size:18px}.pch b,.abth b{font-size:22px}.pch b .pm{font-size:12px}.abtv{font-size:52px}.tile .v{font-size:36px}}
 @media (min-width:2400px){.bar1 .bin{height:68px}.brand img{height:42px}.boards button{font-size:19px}.lang select{height:38px;font-size:16px}.tabs a{font-size:18px}.slicer select{font-size:17px}}
 
 /* 竞标页：分组标题间距、大屏小图加高 */
@@ -387,7 +392,7 @@ const CFG = {
     settings:{ at: 'site', path: '02_Platform Settings/settings.json' },   // 业务参数（墨西哥目的港费、ABC 容差、基地名单），不放进网页代码
     oil:     { at: 'site', path: '02_Platform Settings/oil.json' },        // 备用：GitHub 上的 data/market.json 读不到时才用
     scfi:    { at: 'site', path: '02_Platform Settings/Market Index.xlsx' },  // 市场指数周度（目前是 SCFI 美东/地中海/欧洲）+ 航线对照，每周手动追加        // Mac 每天从 FRED 取布伦特月均价写进来
-    abc:     { at: 'site', path: '04_ABC Count' },     // 一个基地一个文件夹：ABC_Count.xlsx（没有它才读旧版 A/B/C_Count.xlsx）/ ERP Stock/
+    abc:     { at: 'site', path: '04_ABC Count' },     // 下分「国内 China」「海外 Overseas」，里面一个基地一个文件夹：ABC_Count.xlsx（没有它才读旧版 A/B/C_Count.xlsx）/ ERP Stock/
     pfep:    { at: 'site', path: '05_PFEP' },
     ops:     { at: 'site', path: '06_Overseas Operations' },   // 海外运营组每月上传《MBR OPS》汇总表，网页读最新改过的那份          // 一个基地一个文件夹，里面一个 PFEP 表
   },
@@ -457,10 +462,9 @@ function spStore() {
       if (!r.ok) { const e = new Error(r.status + ' ' + fullPath(f) + (sub ? '/' + sub : '')); e.status = r.status; throw e; } return r.arrayBuffer(); },
     async json(f) { const b = await this.bytes(f); return b ? JSON.parse(new TextDecoder().decode(b)) : null; },
     async list(f, sub) {
-      const sel = 'name,folder,file,lastModifiedDateTime';
-      let url = `${await item(f, sub)}:/children?$select=${sel},@microsoft.graph.downloadUrl&$top=500`, out = [];
-      while (url) { let r = await raw(url); if (r.status === 404) return null;
-        if (r.status === 400 && url.includes('downloadUrl')) { url = url.replace(',@microsoft.graph.downloadUrl', ''); r = await raw(url); }   // 万一不支持选下载地址，就照旧只列文件
+      // 不加 $select：公司 SharePoint 在 $select 里点名要 downloadUrl 时不给（2026-12-10 线上实测），不点名反而默认带回来
+      let url = `${await item(f, sub)}:/children?$top=500`, out = [];
+      while (url) { const r = await raw(url); if (r.status === 404) return null;
         const j = await r.json(); if (!r.ok) throw new Error(r.status + ' ' + (j.error?.message || ''));
         out.push(...j.value); url = j['@odata.nextLink']; }
       return out.map(x => ({ name: x.name, folder: !!x.folder, modified: x.lastModifiedDateTime, url: x['@microsoft.graph.downloadUrl'] || null }));
@@ -736,21 +740,21 @@ function abcCountDays(wb) {
 }
 const ERP_WEEKS = 13;                           // 盘点页看最近 12 周（多留 1 周余量）；更早的盘点不算准确率，也就不用读那时候的 ERP 导出
 
-async function abcSite(code, meta, tol, log) {
+async function abcSite(code, dir, meta, tol, log) {         // dir = 基地文件夹在 04_ABC Count 下的路径（如「国内 China/AINT」）
   const demoDir = /-demo$/i.test(code);           // 文件夹名以 -Demo 结尾 = 演示文件（如 AIMX-Puebla-Demo）：网页标「演示」，仓库名取前一段（Puebla）
   const f = CFG.files.abc, wh = meta.wh || (demoDir ? code.split('-').slice(-2)[0] : code.split('-').pop());
-  const files = await Store.list(f, code) || [];
+  const files = await Store.list(f, dir) || [];
   const erpName = files.some(x => x.folder && x.name === 'ERP Stock') ? 'ERP Stock' : 'ERP库存';
   const v2 = files.some(x => x.name === 'ABC_Count.xlsx');          // 有新版就只读新版
   const snaps = [], price = {};
   const readErp = async xs => {
-    const bufs = await Promise.all(xs.map(x => getBytes(f, code + '/' + erpName + '/' + x.name, x)));
+    const bufs = await Promise.all(xs.map(x => getBytes(f, dir + '/' + erpName + '/' + x.name, x)));
     xs.forEach((x, i) => { if (!bufs[i]) return; const e = erpStock(readBook(bufs[i]), wh); snaps.push([x.d, e.stock]); Object.assign(price, e.price); });
     snaps.sort((p, q) => byKey(p[0], q[0]));
   };
   if (v2) {
-    const [erpDir, abcBuf] = await Promise.all([Store.list(f, code + '/' + erpName),
-      getBytes(f, code + '/ABC_Count.xlsx', files.find(x => x.name === 'ABC_Count.xlsx'))]);
+    const [erpDir, abcBuf] = await Promise.all([Store.list(f, dir + '/' + erpName),
+      getBytes(f, dir + '/ABC_Count.xlsx', files.find(x => x.name === 'ABC_Count.xlsx'))]);
     const erpFiles = (erpDir || []).filter(x => !x.folder && /\.xlsx?$/i.test(x.name)).map(x => ({ ...x, d: erpDay(x) }))
       .sort((p, q) => byKey(p.d + p.name, q.d + q.name));
     const wb = abcBuf ? readBook(abcBuf) : null;
@@ -770,10 +774,10 @@ async function abcSite(code, meta, tol, log) {
       fmt: 'v2', tol, parts: x.parts, days: order.map(o => x.days[o]), counts: x.counts, erpDates: [...new Set(erpFiles.map(e => e.d))], erpRead: snaps.length,
       plan: x.plan, freq: x.freq, unc: x.unc, approved: x.approved, region: meta.region || null };
   }
-  const erpDir = (await Store.list(f, code + '/' + erpName)) || [];
+  const erpDir = (await Store.list(f, dir + '/' + erpName)) || [];
   const erpFiles = erpDir.filter(x => !x.folder && /\.xlsx?$/i.test(x.name)).map(x => ({ ...x, d: erpDay(x) }));
   const nms = ['A', 'B', 'C'].map(c => [`${c}_Count.xlsx`, `${c}类盘点.xlsx`].find(n => files.some(x => x.name === n)));
-  const [, abcBufs] = await Promise.all([readErp(erpFiles), Promise.all(nms.map(n => n ? Store.bytes(f, code + '/' + n) : null))]);
+  const [, abcBufs] = await Promise.all([readErp(erpFiles), Promise.all(nms.map(n => n ? Store.bytes(f, dir + '/' + n) : null))]);
   const parts = [], pidx = {}, days = [], didx = {}, counts = [];
   for (const [ci, c] of ['A', 'B', 'C'].entries()) {
     if (!abcBufs[ci]) continue;
@@ -909,9 +913,16 @@ async function loadLazy(D, log = () => {}) {
   const tol = settings.abcTol || { A: 0.01, B: 0.02, C: 0.05 }, metaAll = settings.abcSites || {}, pm = settings.pfepSites || {};
   const [abc, sites, ops] = await Promise.all([
     tryRun('ABC 盘点', async () => {
-      const dirs = ((await Store.list(F.abc)) || []).filter(x => x.folder).map(x => x.name);
-      const codes = [...Object.keys(metaAll).filter(c => dirs.includes(c)), ...dirs.filter(c => !(c in metaAll))];
-      const out = await Promise.all(codes.map(c => abcSite(c, metaAll[c] || {}, tol, log)));
+      // 04_ABC Count 下面先分「国内 China」「海外 Overseas」两个文件夹，基地文件夹放在里面（2026-12-11 起）；
+      // 直接放在 04_ABC Count 下的基地也照样读。放在「国内」里的基地，settings 没写 region 也算国内
+      const top = ((await Store.list(F.abc)) || []).filter(x => x.folder).map(x => x.name);
+      const isGroup = n => !(n in metaAll) && /国内|海外|China|Overseas/i.test(n);
+      const inGroups = await Promise.all(top.filter(isGroup).map(async g => ((await Store.list(F.abc, g)) || []).filter(x => x.folder)
+        .map(x => ({ code: x.name, dir: g + '/' + x.name, cn: /国内|China/i.test(g) }))));
+      const at = {};
+      [...top.filter(n => !isGroup(n)).map(n => ({ code: n, dir: n, cn: false })), ...inGroups.flat()].forEach(d => { if (!at[d.code]) at[d.code] = d; });
+      const codes = [...Object.keys(metaAll).filter(c => c in at), ...Object.keys(at).filter(c => !(c in metaAll))];
+      const out = await Promise.all(codes.map(c => abcSite(c, at[c].dir, { ...(at[c].cn ? { region: 'CN' } : {}), ...(metaAll[c] || {}) }, tol, log)));
       (settings.abcExpect || []).filter(c => !codes.includes(c)).forEach(c => out.push({ code: c, kind: 'pilot', region: (metaAll[c] || {}).region || null, tol, parts: [], days: [], counts: [], erpDates: [] }));
       return out;
     }, []),
@@ -1179,16 +1190,25 @@ const AGG=()=>({OV:OV_CODES, CN:['AICN'], ALL:[...OV_CODES,'AICN']})[SC()].filte
 const AGG_DIO=()=>AGG().filter(c=>!DIO_EXCL.includes(c));
 const AGC=()=>SC()==='CN'&&S.cur==='LOCAL'?'CNY':aggCur();          // 只看国内、选本币时用 CNY
 const scopeLab=()=>({ALL:T('全球（海外 + 国内）','Global (overseas + domestic)'), OV:T('海外工厂','Overseas plants'), CN:T('国内（AICN）','Domestic (AICN)')})[SC()];
+/* 月度数据齐不齐（2026-12-11）：合计只算到范围内每家厂都有数据的那个月，免得只按先交的几家算出假数。 */
+const lastFull=()=>{ const ls=AGG().map(c=>D.plants[c].monthly).filter(a=>a.length).map(a=>a[a.length-1].m).sort(); return ls.length?ls[0]:S.month; };
+/* 每月 14 号规则（2026-12-11 博仁定）：14 号起，不管齐没齐，合计和折线都更新到上个月；
+   还没交的厂先沿用它自己最近一个月的数，交了就自动换成真数。14 号之前只算到每家都交齐的月份。
+   日子可在 SharePoint settings.json 的 monthlyChartDay 改 */
+const chartDay=()=>+((D.settings||{}).monthlyChartDay)||14;
+const forcedM=()=>{ const [y,mo,da]=String(D.generated).split('-').map(Number), d=new Date(y,mo-1-(da>=chartDay()?1:2),1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
+const aggTo=()=>{ const LF=lastFull(), ms=AGG().flatMap(c=>D.plants[c].monthly.map(r=>r.m)).sort(), NM=ms.length?ms[ms.length-1]:LF, F=forcedM(), X=NM<F?NM:F; return X>LF?X:LF; };
+const rowAg=(p,x,LF)=>rowEq(p,x)||(x>LF?rowAt(p,x):null);   // 合计用的行
 function series12(m){
-  const AC=AGC(), AG=AGG(), AD=AGG_DIO();
+  const AC=AGC(), AG=AGG(), AD=AGG_DIO(), LF=lastFull();
   const months=[...new Set(AG.flatMap(c=>D.plants[c].monthly.map(r=>r.m)))].sort().filter(x=>x<=m).slice(-12);
   const rowOf=c=>{ const p=D.plants[c], g=f=>months.map(x=>{const r=rowEq(p,x);return r?f(r,x):null;});
     return {c, p, last:rowAt(p,m), dio:DIO_EXCL.includes(c)?null:g(r=>r.dio??null), lr:g(r=>r.lr??null), inv:g((r,x)=>conv(r.total,p.cur,x)), cur:curOf(p), t:p.target}; };
   const rows=OV_CODES.map(rowOf), cn=D.plants.AICN?rowOf('AICN'):null;   // 国内单独一块，不算进上面海外合计
   const sv=S.cur; S.cur='USD';
   const all={c:'ALL', cur:AC, t:{},
-    dio:months.map(x=>{let w=0,s=0;AD.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.dio!=null){const v=usd(r.total,p,x)||0;s+=r.dio*v;w+=v;}});return w?s/w:null;}),
-    lr:months.map(x=>{let s=0,l=0;AG.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.sales&&r.logi!=null){s+=usd(r.sales,p,x);l+=usd(r.logi,p,x);}});return s?l/s:null;}),
+    dio:months.map(x=>{let w=0,s=0;AD.forEach(c=>{const p=D.plants[c],r=rowAg(p,x,LF);if(r&&r.dio!=null){const v=usd(r.total,p,r.m)||0;s+=r.dio*v;w+=v;}});return w?s/w:null;}),
+    lr:months.map(x=>{let s=0,l=0;AG.forEach(c=>{const p=D.plants[c],r=rowAg(p,x,LF);if(r&&r.sales&&r.logi!=null){s+=usd(r.sales,p,r.m);l+=usd(r.logi,p,r.m);}});return s?l/s:null;}),
     inv:months.map(x=>AG.reduce((s,c)=>{const p=D.plants[c],r=rowAt(p,x);return s+(r?toCur(r.total,p,r.m,AC)||0:0);},0))};
   S.cur=sv;
   return {months, rows, all, cn};
@@ -1232,14 +1252,20 @@ function yoyChart(id,Y,valAt,tipF,axF,tg,tgLab,col,cut){
 /* 总览：任意月份的全部工厂合计（周转天数按库存加权、不含摩洛哥；物流费率与总库存折合计币种） */
 function aggAt(x){
   const AG=AGG(); if(!AG.some(c=>rowEq(D.plants[c],x))) return null;
-  const AC=AGC(), sv=S.cur; S.cur='USD';
-  let w=0,s=0; AGG_DIO().forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.dio!=null){const v=usd(r.total,p,x)||0;s+=r.dio*v;w+=v;}});
-  let sa=0,l=0; AG.forEach(c=>{const p=D.plants[c],r=rowEq(p,x);if(r&&r.sales&&r.logi!=null){sa+=usd(r.sales,p,x);l+=usd(r.logi,p,x);}});
+  const AC=AGC(), sv=S.cur, LF=lastFull(); S.cur='USD';
+  let w=0,s=0; AGG_DIO().forEach(c=>{const p=D.plants[c],r=rowAg(p,x,LF);if(r&&r.dio!=null){const v=usd(r.total,p,r.m)||0;s+=r.dio*v;w+=v;}});
+  let sa=0,l=0; AG.forEach(c=>{const p=D.plants[c],r=rowAg(p,x,LF);if(r&&r.sales&&r.logi!=null){sa+=usd(r.sales,p,r.m);l+=usd(r.logi,p,r.m);}});
   const inv=AG.reduce((a,c)=>{const p=D.plants[c],r=rowAt(p,x);return a+(r?toCur(r.total,p,r.m,AC)||0:0);},0);
   S.cur=sv; return {dio:w?s/w:null, lr:sa?l/sa:null, inv};
 }
+/* 谁还没交，看工厂卡片厂名旁边的红色小标签（不在页面上方另放进度条，博仁不要批注类的文字） */
+/* 单厂卡片：厂名旁边一个小号红字标签「最新 2026-10」，表示这家只交到这个月（2026-12-11 博仁定：红字、小一些、好看） */
+const pmon=(p,m)=>{ if(!p.monthly.length) return ''; const L=latest(p).m; if(L>=m) return '';
+  return `<i class="pm" title="${T('还没更新 '+m,m+' not updated yet')}">${T('最新 ','Latest ')}${L}</i>`; };
 function pgOverview(){
-  const m=S.month, {months, rows, all, cn}=series12(m);
+  const m=S.month, LF=lastFull(), TO=aggTo(), mA=m>TO?TO:m, {rows, cn}=series12(m), {all}=series12(mA);
+  const grp={}; if(mA>LF) AGG().forEach(c=>{ const p=D.plants[c]; if(p.monthly.length&&!rowEq(p,mA)){ const r=rowAt(p,mA); if(r) (grp[r.m]=grp[r.m]||[]).push(c); } });
+  const carry=Object.entries(grp).map(([k,cs])=>T(` · ${cs.join('、')} 沿用 ${+k.slice(5)} 月`,` · ${cs.join(', ')}: ${MON[+k.slice(5)-1].slice(0,3)} figures`)).join('');
   const last=a=>{ for(let i=a.length-1;i>=0;i--) if(a[i]!=null) return [a[i], a.slice(0,i).reverse().find(v=>v!=null)]; return [null,null]; };
   const chg=(a,kind)=>{ const [n,p]=last(a); if(n==null||p==null) return ''; const df=n-p;
     const col=Math.abs(df)<1e-9||kind==='inv'?'var(--ink2)':df>0?'var(--crit)':'var(--good)';
@@ -1247,29 +1273,29 @@ function pgOverview(){
     return `<em style="color:${col}">${df>0?'▲':df<0?'▼':'–'} ${txt} ${T('较上月','MoM')}</em>`; };
   const big=(id,title,sub,a,f,kind)=>{ const [n]=last(a); return `<div class="card bigc"><div class="chd"><div><div class="ct">${title}</div><div class="cs">${sub}</div></div><div class="cv"><b>${n==null?'–':f(n)}</b>${chg(a,kind)}</div></div><div id="${id}" class="chart" style="height:280px"></div></div>`; };
   const pv=(r,a,t,f)=>{ const [n]=last(a||[]); if(n==null) return `<span class="lab">–</span>`; return `<b class="${t!=null&&n>t?'over':''}">${f(n)}</b>`; };
-  const Y=+m.slice(0,4), vs=T(`：${Y} 对比 ${Y-1}`,`: ${Y} vs ${Y-1}`);
+  const Y=+mA.slice(0,4), vs=T(`：${Y} 对比 ${Y-1}`,`: ${Y} vs ${Y-1}`), upTo=(mA<m?T(` · 截至 ${mA}`,` · to ${mA}`):'')+carry;
   let h=`<div class="g3">
-    ${big('o1',T('库存周转天数','Inventory Days')+vs,SC()==='CN'?T('国内表的库存天数','Domestic method'):T('按库存金额加权 · 不含摩洛哥','Weighted by inventory · excl. Morocco'),all.dio,v=>Math.round(v)+T(' 天',' d'),'dio')}
-    ${big('o2',T('物流费 / 销售额','Logistics / Sales')+vs,SC()==='CN'?T('运输 + 仓储','Freight + storage'):T('折 USD 合计','In USD'),all.lr,v=>pct(v),'lr')}
-    ${big('o3',T('总库存','Total Inventory')+vs,T('单位 ','In ')+AGC(),all.inv,v=>money(v)+' '+AGC(),'inv')}
+    ${big('o1',T('库存周转天数','Inventory Days')+vs,SC()==='CN'?T('国内表的库存天数','Domestic method')+upTo:T('按库存金额加权 · 不含摩洛哥','Weighted by inventory · excl. Morocco')+upTo,all.dio,v=>Math.round(v)+T(' 天',' d'),'dio')}
+    ${big('o2',T('物流费 / 销售额','Logistics / Sales')+vs,(SC()==='CN'?T('运输 + 仓储','Freight + storage'):T('折 USD 合计','In USD'))+upTo,all.lr,v=>pct(v),'lr')}
+    ${big('o3',T('总库存','Total Inventory')+vs,T('单位 ','In ')+AGC()+upTo,all.inv,v=>money(v)+' '+AGC(),'inv')}
   </div>${SC()==='ALL'?`<p class="ovnote">${T('全球 = 海外工厂 + 国内（AICN）。国内的库存天数是国内表自己的口径，物流费 = 运输 + 仓储。','Global = overseas plants + domestic (AICN). Domestic inventory days use its own method; logistics = freight + storage.')}</p>`:''}
   `+(SC()==='CN'?'':`<div class="sech"><span>${T('海外工厂','Overseas plants')} · ${m}</span><span class="lab">${T('点工厂查看月度库存明细 · 橙色 = 超目标','Click a plant for monthly detail · orange = over target')}</span></div>
   <div class="pg">`+rows.map(r=>`<a class="pc" data-p="${r.c}">
-      <div class="pch"><b>${r.c}</b><span>${pname(r.c)}</span>${r.p.monthly.length&&latest(r.p).m<expM?`<small class="up">${T(`最新 ${latest(r.p).m}，缺 ${expM}`,`Latest ${latest(r.p).m}; ${expM} missing`)}</small>`:''}</div>
+      <div class="pch"><b>${r.c}${pmon(r.p,m)}</b><span>${pname(r.c)}</span></div>
       <div class="pcr"><span>${T('周转天数','Inv. days')}</span>${r.dio?pv(r,r.dio,r.t.dio,v=>Math.round(v)+T(' 天',' d')):`<span class="lab">${T('不计入','Excl.')}</span>`}</div>
       <div class="pcr"><span>${T('物流费率','Logistics')}</span>${pv(r,r.lr,r.t.lr,v=>pct(v))}</div>
       <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(r,r.inv,null,v=>money(v)+' '+r.cur)}</div></a>`).join('')+`</div>`);
   if(cn&&SC()!=='OV') h+=`<div class="sech"><span>${T('国内工厂','Domestic plants')} · ${m}</span><span class="lab">${T('来自《国内工厂物流月度汇总》，单位 CNY 万元，网页换成 CNY','From the domestic monthly summary (CNY 10k, shown in CNY)')}</span></div>
   <div class="pg"><a class="pc" data-p="AICN">
-      <div class="pch"><b>AICN</b><span>${pname('AICN')}</span>${cn.p.monthly.length&&latest(cn.p).m<expM?`<small class="up">${T(`最新 ${latest(cn.p).m}，缺 ${expM}`,`Latest ${latest(cn.p).m}; ${expM} missing`)}</small>`:''}</div>
+      <div class="pch"><b>AICN${pmon(cn.p,m)}</b><span>${pname('AICN')}</span></div>
       <div class="pcr"><span>${T('库存天数','Inv. days')}<small>${T('国内口径','domestic')}</small></span>${pv(cn,cn.dio,null,v=>Math.round(v)+T(' 天',' d'))}</div>
       <div class="pcr"><span>${T('物流费率','Logistics')}<small>${T('运输 + 仓储','freight + storage')}</small></span>${pv(cn,cn.lr,null,v=>pct(v))}</div>
       <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(cn,cn.inv,null,v=>money(v)+' '+cn.cur)}</div></a></div>`;
   return [h,()=>{
     const A={}, ag=k=>(k in A)?A[k]:(A[k]=aggAt(k)), V=f=>k=>{ const a=ag(k); return a?a[f]:null; };
-    yoyChart('o1',Y,V('dio'),v=>v.toFixed(1)+T(' 天',' d'),v=>Math.round(v),null,null,css('--accent2'));
-    yoyChart('o2',Y,V('lr'),v=>(v*100).toFixed(2)+'%',v=>(v*100).toFixed(1)+'%',null,null,css('--s3'));
-    yoyChart('o3',Y,V('inv'),v=>money(v)+' '+AGC(),v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':money(v),null,null,css('--s7'));
+    yoyChart('o1',Y,V('dio'),v=>v.toFixed(1)+T(' 天',' d'),v=>Math.round(v),null,null,css('--accent2'),mA);
+    yoyChart('o2',Y,V('lr'),v=>(v*100).toFixed(2)+'%',v=>(v*100).toFixed(1)+'%',null,null,css('--s3'),mA);
+    yoyChart('o3',Y,V('inv'),v=>money(v)+' '+AGC(),v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':money(v),null,null,css('--s7'),mA);
     document.querySelectorAll('a.pc').forEach(a=>a.onclick=()=>{ S.plant=a.dataset.p; S.page='inventory'; render(); window.scrollTo(0,0); });
   }];
 }
@@ -1299,9 +1325,9 @@ function pgInventory(){
   <div class="grid2 g2b">
     <div class="card">${head(T('库存构成','Inventory Composition'),T('最近 12 个月 · 来自月度汇总 Inventory Details after Count','Last 12 months · from the monthly summary')+' · '+cur,`<span class="lgw">${cats.map((k,i)=>`<span class="lg"><i style="background:var(${CATCOL[i%7]})"></i>${esc(cn(k))}</span>`).join('')}</span>`)}<div id="i4" class="chart" style="height:300px"></div></div>
     <div class="card">${head(T('当月明细','Month Detail')+' · '+L.m,cur)}
-      <table class="dt"><thead><tr><th>${T('分类','Category')}</th><th class="n">${T('金额','Amount')}</th><th class="n">${T('占比','Share')}</th><th class="n">${T('较上月','MoM')}</th></tr></thead><tbody>`+
+      <div class="tw"><table class="dt"><thead><tr><th>${T('分类','Category')}</th><th class="n">${T('金额','Amount')}</th><th class="n">${T('占比','Share')}</th><th class="n">${T('较上月','MoM')}</th></tr></thead><tbody>`+
       cats.map((k,i)=>{const v=L.cats[k]||0,pv=P?P.cats[k]||0:0;return `<tr><td><span class="dot" style="background:var(${CATCOL[i%7]})"></span>${esc(cn(k))}</td><td class="n">${num(conv(v,p.cur,L.m))}</td><td class="n">${pct(v/L.total)}</td><td class="n ${pv&&v>pv?'up':pv&&v<pv?'down':''}">${pv?((v-pv)/pv>0?'+':'')+pct((v-pv)/pv):'–'}</td></tr>`}).join('')+
-      `<tr class="tot"><td>${T('总库存','Total')}</td><td class="n">${num(conv(L.total,p.cur,L.m))}</td><td class="n">100%</td><td class="n">${P?((L.total-P.total)/P.total>0?'+':'')+pct((L.total-P.total)/P.total):'–'}</td></tr></tbody></table></div>
+      `<tr class="tot"><td>${T('总库存','Total')}</td><td class="n">${num(conv(L.total,p.cur,L.m))}</td><td class="n">100%</td><td class="n">${P?((L.total-P.total)/P.total>0?'+':'')+pct((L.total-P.total)/P.total):'–'}</td></tr></tbody></table></div></div>
   </div>`;
   return [h,()=>{
     const ms=rows.map(r=>r.m), lab={show:true,position:'top',color:css('--ink2'),fontSize:11,fontWeight:500};
@@ -1486,9 +1512,9 @@ function abcPlanCard(s){
   if(!s.plan) return '';
   const N={A:0,B:0,C:0}; s.parts.forEach(p=>N[p[2]]++); const done=abcDone(s);
   return `<div class="card"><div class="chd"><div><div class="ct">${T('盘点计划','Count plan')}</div><div class="cs">${T('日期取自 ABC_Count.xlsx 各页第 1 行（总部按频次排好）','Dates from row 1 of each sheet in ABC_Count.xlsx (planned by HQ)')}${s.approved?' · '+T(`总部批准 ${s.approved}`,`HQ approved ${s.approved}`):' · '+T('分类待总部批准','Classes pending HQ approval')}${s.kind==='demo'?'':' · '+T('每个盘点日都要把当天的金蝶实时库存导出放进 ERP Stock 文件夹','Each count day needs that day\'s ERP stock export in the ERP Stock folder')}${s.unc?' · '+T(`另有 ${s.unc} 个件号待分类`,`${s.unc} more parts unclassified`):''}</div></div></div>
-    <table class="dt"><thead><tr><th>${T('类别','Class')}</th><th class="n">${T('件号','Parts')}</th><th>${T('频次','Frequency')}</th><th>${T('排到','Dates')}</th><th class="n">${T('共排','Planned')}</th><th class="n">${T('已过','Past')}</th><th>${T('下次','Next')}</th><th class="n">${T('执行率','Execution')}</th></tr></thead><tbody>`+
+    <div class="tw"><table class="dt"><thead><tr><th>${T('类别','Class')}</th><th class="n">${T('件号','Parts')}</th><th>${T('频次','Frequency')}</th><th>${T('排到','Dates')}</th><th class="n">${T('共排','Planned')}</th><th class="n">${T('已过','Past')}</th><th>${T('下次','Next')}</th><th class="n">${T('执行率','Execution')}</th></tr></thead><tbody>`+
     ['A','B','C'].map(c=>{ const pl=s.plan[c]||[], past=pl.filter(d=>d<D.generated), nx=pl.find(d=>d>=D.generated), ex=abcPlanEx(s,done,[c],()=>true);
-      return `<tr><td><i class="cb sm" style="background:var(--abc${c})">${c}</i></td><td class="n">${N[c]}</td><td>${FREQ_L(s.freq&&s.freq[c])}</td><td>${pl.length?pl[0]+' → '+pl[pl.length-1]:'–'}</td><td class="n">${pl.length}</td><td class="n">${past.length}</td><td>${nx||'–'}</td><td class="n">${ex==null?'–':pct(ex,0)}</td></tr>`; }).join('')+`</tbody></table></div>`;
+      return `<tr><td><i class="cb sm" style="background:var(--abc${c})">${c}</i></td><td class="n">${N[c]}</td><td>${FREQ_L(s.freq&&s.freq[c])}</td><td>${pl.length?pl[0]+' → '+pl[pl.length-1]:'–'}</td><td class="n">${pl.length}</td><td class="n">${past.length}</td><td>${nx||'–'}</td><td class="n">${ex==null?'–':pct(ex,0)}</td></tr>`; }).join('')+`</tbody></table></div></div>`;
 }
 function pgCount(){
   if(S.abcOpen){ const [h,a]=pgCountSite(); return [`<div class="abcback"><a data-abcback="1">‹ ${T('全部基地','All sites')}</a></div>`+h,a]; }
@@ -1584,9 +1610,9 @@ function pgCountSite(){
   </div>
   ${abcPlanCard(s)}
   <div class="card">${head(T('反复不准的件号','Repeat offenders'),T('近 4 周不准 ≥ 3 次 · 差异 = (实盘 − 账面) ÷ 账面，负数是盘少了','≥3 misses in 4 weeks · variance = (count − book) ÷ book; negative = short'),`<b>${rep.length}</b><em style="color:var(--ink2)">${T('个件号','parts')}</em>`)}
-    ${rep.length?`<table class="dt rp"><thead><tr><th>${T('件号','Part')}</th><th>${T('物料名称','Name')}</th><th>${T('类别','Class')}</th><th>${T('不准 / 盘点','Misses / counts')}</th><th>${T('主要差在','Mainly in')}</th><th class="n">${T('平均差异','Avg variance')}</th>${hasPrice?`<th class="n">${T('净差异 USD','Net USD')}</th>`:''}</tr></thead><tbody>`+
+    ${rep.length?`<div class="tw"><table class="dt rp"><thead><tr><th>${T('件号','Part')}</th><th>${T('物料名称','Name')}</th><th>${T('类别','Class')}</th><th>${T('不准 / 盘点','Misses / counts')}</th><th>${T('主要差在','Mainly in')}</th><th class="n">${T('平均差异','Avg variance')}</th>${hasPrice?`<th class="n">${T('净差异 USD','Net USD')}</th>`:''}</tr></thead><tbody>`+
     rep.slice(0,12).map(o=>{ const p=P[o.pi], wh=o.badW.sm>=o.badW.rm?'sm':'rm', a=avg(o.pct[wh]);
-      return `<tr><td class="pn">${esc(p[0])}</td><td>${esc(p[1])}</td><td><i class="cb sm" style="background:var(${BC[p[2]]})">${p[2]}</i></td><td><span class="mb"><i style="width:${(o.bad/o.n*100).toFixed(0)}%"></i></span>${o.bad} / ${o.n}</td><td>${WN[wh]}</td><td class="n ${a<0?'up':''}">${a==null?'–':(a>0?'+':'')+pct(a)}</td>${hasPrice?`<td class="n ${o.net<0?'up':''}">${usd(o.net)}</td>`:''}</tr>`; }).join('')+`</tbody></table>${rep.length>12?`<p class="note" style="margin:8px 0 0">${T(`另有 ${rep.length-12} 个，见 SharePoint 盘点表`,`${rep.length-12} more`)}</p>`:''}`:`<p class="note">${T('近 4 周没有','None in the last 4 weeks')}</p>`}</div>`;
+      return `<tr><td class="pn">${esc(p[0])}</td><td>${esc(p[1])}</td><td><i class="cb sm" style="background:var(${BC[p[2]]})">${p[2]}</i></td><td><span class="mb"><i style="width:${(o.bad/o.n*100).toFixed(0)}%"></i></span>${o.bad} / ${o.n}</td><td>${WN[wh]}</td><td class="n ${a<0?'up':''}">${a==null?'–':(a>0?'+':'')+pct(a)}</td>${hasPrice?`<td class="n ${o.net<0?'up':''}">${usd(o.net)}</td>`:''}</tr>`; }).join('')+`</tbody></table></div>${rep.length>12?`<p class="note" style="margin:8px 0 0">${T(`另有 ${rep.length-12} 个，见 SharePoint 盘点表`,`${rep.length-12} more`)}</p>`:''}`:`<p class="note">${T('近 4 周没有','None in the last 4 weeks')}</p>`}</div>`;
   return [h,()=>{
     const lab={show:true,position:'top',color:css('--ink2'),fontSize:10,fontWeight:500};
     const wl=w=>(+w.slice(5,7))+'/'+(+w.slice(8));
