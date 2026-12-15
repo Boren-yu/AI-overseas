@@ -1199,6 +1199,22 @@ const chartDay=()=>+((D.settings||{}).monthlyChartDay)||14;
 const forcedM=()=>{ const [y,mo,da]=String(D.generated).split('-').map(Number), d=new Date(y,mo-1-(da>=chartDay()?1:2),1); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); };
 const aggTo=()=>{ const LF=lastFull(), ms=AGG().flatMap(c=>D.plants[c].monthly.map(r=>r.m)).sort(), NM=ms.length?ms[ms.length-1]:LF, F=forcedM(), X=NM<F?NM:F; return X>LF?X:LF; };
 const rowAg=(p,x,LF)=>rowEq(p,x)||(x>LF?rowAt(p,x):null);   // 合计用的行
+/* 合计的库存周转天数（2026-12-14 博仁定，替换原来的「各厂天数按库存金额加权」）：合并算
+   = 30 × Σ 各厂平均库存 ÷ Σ 各厂平均每月销售成本，和汇总表里各厂自己那一行的公式一样：
+   平均 = 从上年 12 月到当月逐月平均（某厂哪个月没数就按它有数的月份平均，表里 AVERAGE 也是这样）；
+   AIUS（美国 TOC）有库存、不记销售（销售记在别的厂），只算库存；不含摩洛哥；都折 USD；
+   还没交的厂按 14 号规则沿用它最近一个月。只看国内时仍用国内表自己的库存天数。 */
+const nextM=k=>{ const [y,mo]=k.split('-').map(Number); return mo===12?(y+1)+'-01':y+'-'+String(mo+1).padStart(2,'0'); };
+function dioAt(x,LF){
+  if(SC()==='CN'){ const p=D.plants.AICN, r=p&&rowAg(p,x,LF); return r&&r.dio!=null?r.dio:null; }
+  const cs=[...AGG_DIO(), ...(D.plants.AIUS?['AIUS']:[])], mean=a=>a.length?a.reduce((u,v)=>u+v,0)/a.length:null;
+  let inv=0, cogs=0;
+  cs.forEach(c=>{ const p=D.plants[c], I=[], G=[];
+    for(let k=(+x.slice(0,4)-1)+'-12'; k<=x; k=nextM(k)){ const r=rowAg(p,k,LF); if(!r) continue;
+      const v=usd(r.total,p,r.m); if(v!=null) I.push(v); if(r.cogs!=null){ const g=usd(r.cogs,p,r.m); if(g!=null) G.push(g); } }
+    inv+=mean(I)||0; cogs+=mean(G)||0; });
+  return cogs?30*inv/cogs:null;
+}
 function series12(m){
   const AC=AGC(), AG=AGG(), AD=AGG_DIO(), LF=lastFull();
   const months=[...new Set(AG.flatMap(c=>D.plants[c].monthly.map(r=>r.m)))].sort().filter(x=>x<=m).slice(-12);
@@ -1207,7 +1223,7 @@ function series12(m){
   const rows=OV_CODES.map(rowOf), cn=D.plants.AICN?rowOf('AICN'):null;   // 国内单独一块，不算进上面海外合计
   const sv=S.cur; S.cur='USD';
   const all={c:'ALL', cur:AC, t:{},
-    dio:months.map(x=>{let w=0,s=0;AD.forEach(c=>{const p=D.plants[c],r=rowAg(p,x,LF);if(r&&r.dio!=null){const v=usd(r.total,p,r.m)||0;s+=r.dio*v;w+=v;}});return w?s/w:null;}),
+    dio:months.map(x=>dioAt(x,LF)),
     lr:months.map(x=>{let s=0,l=0;AG.forEach(c=>{const p=D.plants[c],r=rowAg(p,x,LF);if(r&&r.sales&&r.logi!=null){s+=usd(r.sales,p,r.m);l+=usd(r.logi,p,r.m);}});return s?l/s:null;}),
     inv:months.map(x=>AG.reduce((s,c)=>{const p=D.plants[c],r=rowAt(p,x);return s+(r?toCur(r.total,p,r.m,AC)||0:0);},0))};
   S.cur=sv;
@@ -1249,14 +1265,14 @@ function yoyChart(id,Y,valAt,tipF,axF,tg,tgLab,col,cut){
     xAxis:{...b.xAxis,boundaryGap:true,data:mm,axisLabel:{...b.xAxis.axisLabel,interval:0,formatter:x=>S.lang==='zh'?(+x)+'月':MON[+x-1].slice(0,3)}},
     yAxis:{...b.yAxis,scale:true,...ext,axisLabel:{...b.yAxis.axisLabel,formatter:axF}},series:ser});
 }
-/* 总览：任意月份的全部工厂合计（周转天数按库存加权、不含摩洛哥；物流费率与总库存折合计币种） */
+/* 总览：任意月份的全部工厂合计（周转天数合并算，见 dioAt；物流费率与总库存折合计币种） */
 function aggAt(x){
   const AG=AGG(); if(!AG.some(c=>rowEq(D.plants[c],x))) return null;
   const AC=AGC(), sv=S.cur, LF=lastFull(); S.cur='USD';
-  let w=0,s=0; AGG_DIO().forEach(c=>{const p=D.plants[c],r=rowAg(p,x,LF);if(r&&r.dio!=null){const v=usd(r.total,p,r.m)||0;s+=r.dio*v;w+=v;}});
+  const dio=dioAt(x,LF);
   let sa=0,l=0; AG.forEach(c=>{const p=D.plants[c],r=rowAg(p,x,LF);if(r&&r.sales&&r.logi!=null){sa+=usd(r.sales,p,r.m);l+=usd(r.logi,p,r.m);}});
   const inv=AG.reduce((a,c)=>{const p=D.plants[c],r=rowAt(p,x);return a+(r?toCur(r.total,p,r.m,AC)||0:0);},0);
-  S.cur=sv; return {dio:w?s/w:null, lr:sa?l/sa:null, inv};
+  S.cur=sv; return {dio, lr:sa?l/sa:null, inv};
 }
 /* 谁还没交，看工厂卡片厂名旁边的红色小标签（不在页面上方另放进度条，博仁不要批注类的文字） */
 /* 单厂卡片：厂名旁边一个小号红字标签「最新 2026-10」，表示这家只交到这个月（2026-12-11 博仁定：红字、小一些、好看） */
@@ -1275,7 +1291,7 @@ function pgOverview(){
   const pv=(r,a,t,f)=>{ const [n]=last(a||[]); if(n==null) return `<span class="lab">–</span>`; return `<b class="${t!=null&&n>t?'over':''}">${f(n)}</b>`; };
   const Y=+mA.slice(0,4), vs=T(`：${Y} 对比 ${Y-1}`,`: ${Y} vs ${Y-1}`), upTo=(mA<m?T(` · 截至 ${mA}`,` · to ${mA}`):'')+carry;
   let h=`<div class="g3">
-    ${big('o1',T('库存周转天数','Inventory Days')+vs,SC()==='CN'?T('国内表的库存天数','Domestic method')+upTo:T('按库存金额加权 · 不含摩洛哥','Weighted by inventory · excl. Morocco')+upTo,all.dio,v=>Math.round(v)+T(' 天',' d'),'dio')}
+    ${big('o1',T('库存周转天数','Inventory Days')+vs,SC()==='CN'?T('国内表的库存天数','Domestic method')+upTo:T('总库存 ÷ 总销售成本 · 含 AIUS · 不含摩洛哥','Total stock ÷ total COGS · incl. AIUS · excl. Morocco')+upTo,all.dio,v=>Math.round(v)+T(' 天',' d'),'dio')}
     ${big('o2',T('物流费 / 销售额','Logistics / Sales')+vs,(SC()==='CN'?T('运输 + 仓储','Freight + storage'):T('折 USD 合计','In USD'))+upTo,all.lr,v=>pct(v),'lr')}
     ${big('o3',T('总库存','Total Inventory')+vs,T('单位 ','In ')+AGC()+upTo,all.inv,v=>money(v)+' '+AGC(),'inv')}
   </div>${SC()==='ALL'?`<p class="ovnote">${T('全球 = 海外工厂 + 国内（AICN）。国内的库存天数是国内表自己的口径，物流费 = 运输 + 仓储。','Global = overseas plants + domestic (AICN). Domestic inventory days use its own method; logistics = freight + storage.')}</p>`:''}
