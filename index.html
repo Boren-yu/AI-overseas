@@ -20,12 +20,14 @@
   --gaugeBad:#ef5a2f; --track:#e9edf2; --okbg:#e6f5ec; --badbg:#fde8e4; --okink:#127a39; --badink:#c0392b;
   --radius:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.04);
 }
+/* 深色：柔和的蓝灰，不用接近纯黑的底（2026-12-29 博仁：「这个暗夜版本也太黑了一点吧」） */
 :root[data-theme="dark"]{ color-scheme:dark;
-    --page:#0e1116; --surface:#171b22; --ink:#eef1f5; --ink2:#b5bcc7; --muted:#7f8794;
-    --grid:#262c35; --axis:#353c47; --border:#262c35; --hover:rgba(120,160,230,.07); --segOn:rgba(110,162,238,.20);
-    --s1:#4d8ef0; --s2:#ef7a4a; --s3:#2cc08a; --s4:#f0b02a; --s5:#ec8fb2; --s6:#25a425; --s7:#9b7ef0;
-    --abcA:#9dc0f1; --abcB:#3b7ddd; --abcC:#1c4c94; --abcN:#353c47; --accent:#6ea2ee; --accent2:#4d8ef0; --gold:#d9b23a; --bar:#1a2c3a; --barline:#27394a;
-    --track:#262c35; --okbg:rgba(26,158,75,.18); --badbg:rgba(229,72,59,.2); --okink:#5fd38b; --badink:#ff8a7e; --shadow:none;
+    --page:#1f2833; --surface:#2a3541; --ink:#eef2f6; --ink2:#c3ccd7; --muted:#9ba7b5;
+    --grid:#384553; --axis:#4e5c6b; --border:#3a4755; --hover:rgba(140,180,235,.09); --segOn:rgba(125,175,240,.24);
+    --s1:#6ba4f5; --s2:#f28e63; --s3:#45cc9a; --s4:#f2ba48; --s5:#ef9dbc; --s6:#4dbd57; --s7:#ad95f5;
+    --abcA:#a9c8f3; --abcB:#5491e6; --abcC:#3666a8; --abcN:#4e5c6b; --accent:#8fbaf5; --accent2:#6ba4f5; --gold:#e0bd55; --bar:#2c4254; --barline:#3b5366;
+    --good:#58cf86; --warn:#f5b83d; --crit:#ff8a7d; --gaugeBad:#ff9466; --track:#3a4755; --okbg:rgba(72,196,120,.17); --badbg:rgba(255,120,105,.17); --okink:#7fe0a4; --badink:#ffa79c;
+    --shadow:0 1px 2px rgba(0,0,0,.10),0 2px 8px rgba(0,0,0,.10);
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -310,6 +312,7 @@ details.card>summary .lab{margin-left:8px}
 .ccn span{font-size:11px}
 i.cb{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;color:#fff;font-style:normal;font-weight:700;font-size:16px;flex-shrink:0}
 i.cb.all{background:var(--ink2)}
+[data-theme="dark"] i.cb:not([style*="abcC"]){color:#17202a}
 i.cb.sm{width:22px;height:22px;border-radius:6px;font-size:12px}
 .ccr{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:10px;align-items:baseline;padding:9px 0 7px;border-top:1px solid var(--grid)}
 .ccr span{font-size:13px;color:var(--ink2)}
@@ -1818,7 +1821,7 @@ function pgPfep(){
     mk('u2',{...b,grid:{...b.grid,right:16},tooltip:{...b.tooltip,axisPointer:{type:'shadow'},formatter:ps=>{ const x=rowsB[ps[0].dataIndex]; return `<b>${esc(x.k)}</b><br>`+ps.filter(p=>p.value>0.0005).map(p=>`${p.marker}${p.seriesName}　${pc(p.value)}`).join('<br>'); }},
       xAxis:xPct(1), yAxis:{...yCat(rowsB.map(x=>x.k)),axisLabel:{color:css('--ink2'),fontSize:11,width:130,overflow:'truncate',formatter:(v,i)=>i===0?'{b|'+v+'}':v,rich:{b:{fontWeight:700,color:css('--ink')}}}},
       series:PF_LOSS.map(([key,zh,en,c])=>({name:T(zh,en),type:'bar',stack:'s',barMaxWidth:18,data:rowsB.map(x=>lossOf(x.rs,key)||0),itemStyle:{color:css(c),borderColor:css('--surface'),borderWidth:1},
-        label:{show:true,position:'inside',color:'#fff',fontSize:10,formatter:o=>o.value>=0.07?pc(o.value):''}}))});
+        label:{show:true,position:'inside',color:isDark()?'#17202a':'#fff',fontSize:10,formatter:o=>o.value>=0.07?pc(o.value):''}}))});
     mk('u3',{...b,grid:{...b.grid,top:24},tooltip:{...b.tooltip,axisPointer:{type:'shadow'},formatter:ps=>`<b>${BANDS[ps[0].dataIndex][2]}</b><br>${hasUse?num(ps[0].value,1)+' '+T('柜/年','HQ40/yr'):ps[0].value+' '+T('个件号','parts')}`},
       xAxis:{...b.xAxis,data:BANDS.map(x=>x[2]),axisLabel:{...b.xAxis.axisLabel,interval:0}}, yAxis:{...b.yAxis,axisLabel:{color:css('--muted'),fontSize:11}},
       series:[{type:'bar',barMaxWidth:44,data:dist.map((v,i)=>({value:v,itemStyle:{color:css(tierOf(BANDS[i][0])[3]),borderRadius:[4,4,0,0]}})),label:{show:true,position:'top',color:css('--ink2'),fontSize:11,formatter:o=>o.value?(hasUse?num(o.value):o.value):''}}]});
