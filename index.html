@@ -230,13 +230,13 @@ tr.pr:hover td{background:var(--hover)}
 .pg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
 a.pc{display:block;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 16px 12px;box-shadow:var(--shadow);cursor:pointer;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s}
 a.pc:hover{border-color:var(--accent2);transform:translateY(-2px)}
-.pch{margin-bottom:10px;min-height:52px}
+.pch{margin-bottom:10px;flex:1 0 auto}   /* 卡片等高、数据行靠底对齐：标签换行也不会把别的卡片错开 */
+.pg a.pc{display:flex;flex-direction:column}.pg .pcr>.lab{line-height:var(--pcrh,22.5px)}
 .pch b{display:block;font-size:18px;color:var(--ink)}
-.pch span{display:block;font-size:12px;color:var(--muted)}
 .pch small{display:block;font-size:11px}
 .pch small.up{color:var(--crit)}
 .pch b:has(.pm){display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}   /* 放不下时标签换到下一行、靠左，不缩进 */
-.pch b .pm{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;line-height:16px;font-weight:500;font-style:normal;letter-spacing:.2px;color:var(--crit);background:rgba(229,72,59,.08)}
+.pch b .pm,.ct .pm{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;line-height:16px;font-weight:500;font-style:normal;letter-spacing:.2px;color:var(--crit);background:rgba(229,72,59,.08)}
 .pcr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:6px 0;border-top:1px solid var(--grid);font-size:12px;color:var(--ink2)}
 .pcr b{font-size:15px;font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pcr b.over{color:var(--gaugeBad)}
@@ -273,7 +273,6 @@ a.xl:hover{text-decoration:underline}
 .tg>.card.tc{margin:0;padding:14px 14px 8px}
 .tch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .tch b{display:block;font-size:16px;color:var(--ink)}
-.tch span{display:block;font-size:11px;color:var(--muted)}
 .tcv{text-align:right}
 .tcv b{font-size:18px;font-variant-numeric:tabular-nums}
 .tcv em{display:block;font-style:normal;font-size:11px}
@@ -305,7 +304,7 @@ i.cb.sm{width:22px;height:22px;border-radius:6px;font-size:12px}
 .ccr span{font-size:13px;color:var(--ink2)}
 .ccr span small{font-size:11px;color:var(--muted);margin-left:6px}
 .ccr b{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
-.ccr em{grid-column:2;font-style:normal;font-size:11px;color:var(--muted);text-align:right;min-height:14px}
+.ccr em{grid-column:2;font-style:normal;font-size:11px;color:var(--muted);text-align:right;line-height:16px;min-height:16px}
 .ccr em.g{color:var(--good)} .ccr em.r{color:var(--crit)}
 .ccw{font-size:11px;color:var(--muted);margin:-4px 0 6px}
 .ccw small{margin-left:6px}
@@ -319,7 +318,7 @@ table.rp td.pn{font-variant-numeric:tabular-nums;color:var(--ink)}
 a.abtc{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 18px 12px;box-shadow:var(--shadow);cursor:pointer;color:inherit;text-decoration:none;transition:border-color .15s,transform .15s;min-height:250px}
 a.abtc:hover{border-color:var(--accent2);transform:translateY(-2px)}
 .abth{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.abth b{display:block;font-size:18px;color:var(--ink)} .abth span{display:block;font-size:12px;color:var(--muted)}
+.abth b{display:block;font-size:18px;color:var(--ink)}
 .abtv{font-size:40px;font-weight:650;letter-spacing:-.02em;margin:14px 0 0;font-variant-numeric:tabular-nums;color:var(--ink)}
 .abtv span{font-size:16px;font-weight:500;margin-left:4px;color:var(--ink2)}
 .abtv.none{font-size:22px;color:var(--muted);margin-top:22px}
@@ -330,7 +329,7 @@ a.abtc .pcf{margin-top:auto}
 .tag.gray{background:var(--grid);color:var(--muted)}
 .abt+.sech{margin-top:30px}
 .cv em{white-space:nowrap}
-.ovnote{margin:-8px 2px 18px;font-size:12px;color:var(--muted)}
+.ct .pm{margin-left:8px;vertical-align:2px}
 .pg+.sech{margin-top:30px}
 .abst{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;margin-top:12px}
 .abst i{width:7px;height:7px;border-radius:50%;background:currentColor}
@@ -348,7 +347,7 @@ a.abtc .pcf{margin-top:auto}
 /* 大屏 */
 @media (min-width:1900px){body{font-size:15px}.bar1 .bin{height:60px;gap:34px}.brand img{height:36px}.boards{gap:32px}.boards button{font-size:17px}.lang select{height:34px;font-size:15px}.bar2 .bin{min-height:58px}.tabs{min-height:58px;margin-left:-20px}.slicer{height:40px;font-size:13px}.slicer select{height:38px;font-size:15px}.slicer .seg{height:36px}.slicer .seg button{font-size:15px;height:32px;line-height:32px;padding:0 14px}
   .tabs a{font-size:16px;padding:0 20px}.bigc .chart{height:clamp(300px,30vh,460px)!important}.chd .ct{font-size:17px}.cs{font-size:14px}.cv b{font-size:30px}
-  .pcr{font-size:14px}.pcr b{font-size:18px}.pch b,.abth b{font-size:22px}.pch b .pm{font-size:12px}.abtv{font-size:52px}.tile .v{font-size:36px}}
+  .pg{--pcrh:27px}.pcr{font-size:14px}.pcr b{font-size:18px}.pch b,.abth b{font-size:22px}.pch b .pm{font-size:12px}.abtv{font-size:52px}.tile .v{font-size:36px}}
 @media (min-width:2400px){.bar1 .bin{height:68px}.brand img{height:42px}.boards button{font-size:19px}.lang select{height:38px;font-size:16px}.tabs a{font-size:18px}.slicer select{font-size:17px}}
 
 /* 竞标页：分组标题间距、大屏小图加高 */
@@ -1000,7 +999,7 @@ async function loadLazy(D, log = () => {}) {
 }
 
 function startApp(D){
-const S = { scope:'ALL', fplant:'ALL', month:null, page:'overview', lang:'zh', cur:'LOCAL', plant:'AISK', period:(D.tender.filter(p=>p.key.slice(0,7)<=String(D.generated).slice(0,7)).pop()||D.tender[D.tender.length-1]||{key:''}).key, tplant:'ALL', site:((D.sites||[]).find(x=>x.pfep&&x.kind!=='demo')||{code:'AISK'}).code, day:1, cgrp:1, abc:'AIMX-Saltillo' };
+const S = { scope:'ALL', fplant:'ALL', month:null, page:'overview', lang:'zh', cur:'USD', plant:'AISK', period:(D.tender.filter(p=>p.key.slice(0,7)<=String(D.generated).slice(0,7)).pop()||D.tender[D.tender.length-1]||{key:''}).key, tplant:'ALL', site:((D.sites||[]).find(x=>x.pfep&&x.kind!=='demo')||{code:'AISK'}).code, day:1, cgrp:1, abc:'AIMX-Saltillo' };
 const T = (zh,en)=> S.lang==='zh' ? zh : en;
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const CODES = Object.keys(D.plants);
@@ -1331,38 +1330,39 @@ const pmon=(p,m)=>{ if(!p.monthly.length) return ''; const L=latest(p).m; if(L>=
   return `<i class="pm" title="${T('还没更新 '+m,m+' not updated yet')}">${T('最新 ','Latest ')}${L}</i>`; };
 function pgOverview(){
   const m=S.month, LF=lastFull(), TO=aggTo(), mA=m>TO?TO:m, {rows, cn}=series12(m), {all}=series12(mA);
-  const grp={}; if(mA>LF) AGG().forEach(c=>{ const p=D.plants[c]; if(p.monthly.length&&!rowEq(p,mA)){ const r=rowAt(p,mA); if(r) (grp[r.m]=grp[r.m]||[]).push(c); } });
-  const carry=Object.entries(grp).map(([k,cs])=>T(` · ${cs.join('、')} 沿用 ${+k.slice(5)} 月`,` · ${cs.join(', ')}: ${MON[+k.slice(5)-1].slice(0,3)} figures`)).join('');
   const last=a=>{ for(let i=a.length-1;i>=0;i--) if(a[i]!=null) return [a[i], a.slice(0,i).reverse().find(v=>v!=null)]; return [null,null]; };
   const chg=(a,kind)=>{ const [n,p]=last(a); if(n==null||p==null) return ''; const df=n-p;
     const col=Math.abs(df)<1e-9||kind==='inv'?'var(--ink2)':df>0?'var(--crit)':'var(--good)';
     const txt=kind==='dio'?Math.abs(df).toFixed(0)+T(' 天',' d'):kind==='lr'?(Math.abs(df)*100).toFixed(1)+'pt':pct(Math.abs(df/p));
     return `<em style="color:${col}">${df>0?'▲':df<0?'▼':'–'} ${txt} ${T('较上月','MoM')}</em>`; };
-  const big=(id,title,sub,a,f,kind)=>{ const [n]=last(a); return `<div class="card bigc"><div class="chd"><div><div class="ct">${title}</div><div class="cs">${sub}</div></div><div class="cv"><b>${n==null?'–':f(n)}</b>${chg(a,kind)}</div></div><div id="${id}" class="chart" style="height:280px"></div></div>`; };
-  const pv=(r,a,t,f)=>{ const [n]=last(a||[]); if(n==null) return `<span class="lab">–</span>`; return `<b class="${t!=null&&n>t?'over':''}">${f(n)}</b>`; };
-  const Y=+mA.slice(0,4), vs=T(`：${Y} 对比 ${Y-1}`,`: ${Y} vs ${Y-1}`), upTo=(mA<m?T(` · 截至 ${mA}`,` · to ${mA}`):'')+carry;
+  /* 2026-12-29 方总会后：标题不写「2026 对比 2025」，副标题只留「不含摩洛哥」，金额不带币种（看右上角筛选，鼠标停在数字上有提示）。
+     选的月份还没到齐、合计只算到更早的月份时，标题旁放红色小标签，不写进副标题 */
+  const lateTag=mA<m?`<i class="pm">${T('最新 ','Latest ')}${mA}</i>`:'';
+  const big=(id,title,sub,a,f,kind)=>{ const [n]=last(a); return `<div class="card bigc"><div class="chd"><div><div class="ct">${title}${lateTag}</div>${sub?`<div class="cs">${sub}</div>`:''}</div><div class="cv"><b${kind==='inv'?` title="${AGC()}"`:''}>${n==null?'–':f(n)}</b>${chg(a,kind)}</div></div><div id="${id}" class="chart" style="height:280px"></div></div>`; };
+  const pv=(r,a,t,f,tip)=>{ const [n]=last(a||[]); if(n==null) return `<span class="lab">–</span>`; return `<b class="${t!=null&&n>t?'over':''}"${tip?` title="${tip}"`:''}>${f(n)}</b>`; };
+  const Y=+mA.slice(0,4);
   let h=`<div class="g3">
-    ${big('o1',T('库存周转天数','Inventory Days')+vs,SC()==='CN'?T('国内表的库存天数','Domestic method')+upTo:T('总库存 ÷ 总销售成本 · 含 AIUS · 不含摩洛哥','Total stock ÷ total COGS · incl. AIUS · excl. Morocco')+upTo,all.dio,v=>Math.round(v)+T(' 天',' d'),'dio')}
-    ${big('o2',T('物流费 / 销售额','Logistics / Sales')+vs,(SC()==='CN'?T('运输 + 仓储','Freight + storage'):T('折 USD 合计','In USD'))+upTo,all.lr,v=>pct(v),'lr')}
-    ${big('o3',T('总库存','Total Inventory')+vs,T('单位 ','In ')+AGC()+upTo,all.inv,v=>money(v)+' '+AGC(),'inv')}
-  </div>${SC()==='ALL'?`<p class="ovnote">${T('全球 = 海外工厂 + 国内（AICN）。国内的库存天数是国内表自己的口径，物流费 = 运输 + 仓储。','Global = overseas plants + domestic (AICN). Domestic inventory days use its own method; logistics = freight + storage.')}</p>`:''}
-  `+(SC()==='CN'?'':`<div class="sech"><span>${T('海外工厂','Overseas plants')} · ${m}</span><span class="lab">${T('点工厂查看月度库存明细 · 橙色 = 超目标','Click a plant for monthly detail · orange = over target')}</span></div>
+    ${big('o1',T('库存周转天数','Inventory Days'),SC()==='CN'?'':T('不含摩洛哥','Excl. Morocco'),all.dio,v=>Math.round(v)+T(' 天',' d'),'dio')}
+    ${big('o2',T('物流费 / 销售额','Logistics / Sales'),'',all.lr,v=>pct(v),'lr')}
+    ${big('o3',T('总库存','Total Inventory'),'',all.inv,v=>money(v),'inv')}
+  </div>
+  `+(SC()==='CN'?'':`<div class="sech"><span>${T('海外工厂','Overseas plants')} · ${m}</span></div>
   <div class="pg">`+rows.map(r=>`<a class="pc" data-p="${r.c}">
-      <div class="pch"><b>${r.c}${pmon(r.p,m)}</b><span>${pname(r.c)}</span></div>
+      <div class="pch"><b>${r.c}${pmon(r.p,m)}</b></div>
       <div class="pcr"><span>${T('周转天数','Inv. days')}</span>${r.dio?pv(r,r.dio,r.t.dio,v=>Math.round(v)+T(' 天',' d')):`<span class="lab">${T('不计入','Excl.')}</span>`}</div>
       <div class="pcr"><span>${T('物流费率','Logistics')}</span>${pv(r,r.lr,r.t.lr,v=>pct(v))}</div>
-      <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(r,r.inv,null,v=>money(v)+' '+r.cur)}</div></a>`).join('')+`</div>`);
-  if(cn&&SC()!=='OV') h+=`<div class="sech"><span>${T('国内工厂','Domestic plants')} · ${m}</span><span class="lab">${T('来自《国内工厂物流月度汇总》，单位 CNY 万元，网页换成 CNY','From the domestic monthly summary (CNY 10k, shown in CNY)')}</span></div>
+      <div class="pcr"><span>${T('总库存','Inventory')}</span>${r.inv.some(v=>v!=null)?pv(r,r.inv,null,money,r.cur):`<span class="lab">${T('不计入','Excl.')}</span>`}</div></a>`).join('')+`</div>`);
+  if(cn&&SC()!=='OV') h+=`<div class="sech"><span>${T('国内工厂','Domestic plants')} · ${m}</span></div>
   <div class="pg"><a class="pc" data-p="AICN">
-      <div class="pch"><b>AICN${pmon(cn.p,m)}</b><span>${pname('AICN')}</span></div>
-      <div class="pcr"><span>${T('库存天数','Inv. days')}<small>${T('国内口径','domestic')}</small></span>${pv(cn,cn.dio,null,v=>Math.round(v)+T(' 天',' d'))}</div>
-      <div class="pcr"><span>${T('物流费率','Logistics')}<small>${T('运输 + 仓储','freight + storage')}</small></span>${pv(cn,cn.lr,null,v=>pct(v))}</div>
-      <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(cn,cn.inv,null,v=>money(v)+' '+cn.cur)}</div></a></div>`;
+      <div class="pch"><b>AICN${pmon(cn.p,m)}</b></div>
+      <div class="pcr"><span>${T('库存天数','Inv. days')}</span>${pv(cn,cn.dio,null,v=>Math.round(v)+T(' 天',' d'))}</div>
+      <div class="pcr"><span>${T('物流费率','Logistics')}</span>${pv(cn,cn.lr,null,v=>pct(v))}</div>
+      <div class="pcr"><span>${T('总库存','Inventory')}</span>${pv(cn,cn.inv,null,money,cn.cur)}</div></a></div>`;
   return [h,()=>{
     const A={}, ag=k=>(k in A)?A[k]:(A[k]=aggAt(k)), V=f=>k=>{ const a=ag(k); return a?a[f]:null; };
     yoyChart('o1',Y,V('dio'),v=>v.toFixed(1)+T(' 天',' d'),v=>Math.round(v),null,null,css('--accent2'),mA);
     yoyChart('o2',Y,V('lr'),v=>(v*100).toFixed(2)+'%',v=>(v*100).toFixed(1)+'%',null,null,css('--s3'),mA);
-    yoyChart('o3',Y,V('inv'),v=>money(v)+' '+AGC(),v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':money(v),null,null,css('--s7'),mA);
+    yoyChart('o3',Y,V('inv'),money,v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':money(v),null,null,css('--s7'),mA);
     document.querySelectorAll('a.pc').forEach(a=>a.onclick=()=>{ S.plant=a.dataset.p; S.page='inventory'; render(); window.scrollTo(0,0); });
   }];
 }
@@ -1370,31 +1370,32 @@ function pgOverview(){
 /* ================= 页面：月度库存明细 ================= */
 const mLab = x => S.lang==='zh' ? (+x.slice(5))+'月' : MON[+x.slice(5)-1];
 function pgInventory(){
-  const c=S.plant, p=D.plants[c], t=p.target, cur=curOf(p);
+  const c=S.plant, p=D.plants[c], t=p.target;
   const rows=p.monthly.filter(r=>r.m<=S.month).slice(-12), L=rows[rows.length-1], P=rows[rows.length-2];
   if(!L) return [`<div class="empty">${T('这个月份还没有数据','No data for this month')}</div>`,()=>{}];
+  const noFx=S.cur!=='LOCAL'&&p.cur!==S.cur&&!fx(L.m,p.cur), cur=noFx?p.cur:curOf(p), cv=(v,m)=>noFx?v:conv(v,p.cur,m), ctag=noFx?`<i class="tag gray otag">${p.cur}</i>`:'';
   const cats=p.catOrder.filter(k=>rows.some(r=>r.cats[k]));
   const cn=k=>S.lang==='zh'?p.catZh[k]:k;
   const rng=rows[0].m.replace('-','.')+' – '+L.m.replace('-','.');
-  const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div><div class="cs">${sub}</div></div>${right?`<div class="cv">${right}</div>`:''}</div>`;
+  const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div>${sub?`<div class="cs">${sub}</div>`:''}</div>${right?`<div class="cv">${right}</div>`:''}</div>`;
   const chip=(v,tg)=> tg==null||v==null ? '' : `<span class="chip"><i style="background:var(${v>tg?'--crit':'--good'})"></i>${v>tg?T('超标','Over'):T('达标','On target')}</span>`;
   const d=(a,b,kind)=>{ if(a==null||b==null) return ''; const df=a-b, col=Math.abs(df)<1e-9||kind==='inv'?'var(--ink2)':df>0?'var(--crit)':'var(--good)';
     const txt=kind==='dio'?Math.abs(df).toFixed(0)+T(' 天',' d'):kind==='lr'?(Math.abs(df)*100).toFixed(1)+'pt':pct(Math.abs(df/b));
     return `<em style="color:${col}">${df>0?'▲':df<0?'▼':'–'} ${txt} ${T('较上月','MoM')}</em>`; };
   const late = L.m<S.month ? `<div class="banner">${T(`${c} 还没有 ${S.month} 的数据，下面显示到 ${L.m}。`,`${c} has no data for ${S.month}; showing up to ${L.m}.`)}</div>` : '';
-  const Y=+L.m.slice(0,4), vs=T(`：${Y} 对比 ${Y-1}`,`: ${Y} vs ${Y-1}`);
-  let h=`${late}${c==='AIMX'?`<div class="banner">${T('月度汇总里墨西哥只有 Saltillo + Puebla 合计。','Monthly summary has Mexico as one total.')}</div>`:''}
+  const Y=+L.m.slice(0,4);
+  let h=`${late}
   <div class="g3">
-    <div class="card bigc">${head(T('库存周转天数','Inventory Days')+vs,t.dio!=null?T('虚线为目标','Dashed line = target'):T('未设目标','No target'),L.dio!=null?`<b>${Math.round(L.dio)} ${T('天','d')}</b>${d(L.dio,P&&P.dio,'dio')}<em>${chip(L.dio,t.dio)}</em>`:`<b class="lab">–</b>`)}<div id="i1" class="chart" style="height:280px"></div></div>
-    <div class="card bigc">${head(T('物流费 / 销售额','Logistics / Sales')+vs,t.lr!=null?T('虚线为目标','Dashed line = target'):T('未设目标','No target'),L.lr!=null?`<b>${pct(L.lr)}</b>${d(L.lr,P&&P.lr,'lr')}<em>${chip(L.lr,t.lr)}</em>`:`<b class="lab">–</b>`)}<div id="i2" class="chart" style="height:280px"></div></div>
-    <div class="card bigc">${head(T('总库存','Total Inventory')+vs,T('单位 ','In ')+cur,`<b>${money(conv(L.total,p.cur,L.m))} ${cur}</b>${d(L.total,P&&P.total,'inv')}`)}<div id="i3" class="chart" style="height:280px"></div></div>
+    <div class="card bigc">${head(T('库存周转天数','Inventory Days'),chip(L.dio,t.dio),L.dio!=null?`<b>${Math.round(L.dio)} ${T('天','d')}</b>${d(L.dio,P&&P.dio,'dio')}`:`<b class="lab">–</b>`)}<div id="i1" class="chart" style="height:280px"></div></div>
+    <div class="card bigc">${head(T('物流费 / 销售额','Logistics / Sales'),chip(L.lr,t.lr),L.lr!=null?`<b>${pct(L.lr)}</b>${d(L.lr,P&&P.lr,'lr')}`:`<b class="lab">–</b>`)}<div id="i2" class="chart" style="height:280px"></div></div>
+    <div class="card bigc">${head(T('总库存','Total Inventory')+ctag,'',`<b title="${cur}">${money(cv(L.total,L.m))}</b>${d(L.total,P&&P.total,'inv')}`)}<div id="i3" class="chart" style="height:280px"></div></div>
   </div>
   <div class="grid2 g2b">
-    <div class="card">${head(T('库存构成','Inventory Composition'),T('最近 12 个月 · 来自月度汇总 Inventory Details after Count','Last 12 months · from the monthly summary')+' · '+cur,`<span class="lgw">${cats.map((k,i)=>`<span class="lg"><i style="background:var(${CATCOL[i%7]})"></i>${esc(cn(k))}</span>`).join('')}</span>`)}<div id="i4" class="chart" style="height:300px"></div></div>
-    <div class="card">${head(T('当月明细','Month Detail')+' · '+L.m,cur)}
+    <div class="card">${head(T('库存构成','Inventory Composition')+ctag,'',`<span class="lgw">${cats.map((k,i)=>`<span class="lg"><i style="background:var(${CATCOL[i%7]})"></i>${esc(cn(k))}</span>`).join('')}</span>`)}<div id="i4" class="chart" style="height:300px"></div></div>
+    <div class="card">${head(T('当月明细','Month Detail')+' · '+L.m+ctag,'')}
       <div class="tw"><table class="dt"><thead><tr><th>${T('分类','Category')}</th><th class="n">${T('金额','Amount')}</th><th class="n">${T('占比','Share')}</th><th class="n">${T('较上月','MoM')}</th></tr></thead><tbody>`+
-      cats.map((k,i)=>{const v=L.cats[k]||0,pv=P?P.cats[k]||0:0;return `<tr><td><span class="dot" style="background:var(${CATCOL[i%7]})"></span>${esc(cn(k))}</td><td class="n">${num(conv(v,p.cur,L.m))}</td><td class="n">${pct(v/L.total)}</td><td class="n ${pv&&v>pv?'up':pv&&v<pv?'down':''}">${pv?((v-pv)/pv>0?'+':'')+pct((v-pv)/pv):'–'}</td></tr>`}).join('')+
-      `<tr class="tot"><td>${T('总库存','Total')}</td><td class="n">${num(conv(L.total,p.cur,L.m))}</td><td class="n">100%</td><td class="n">${P?((L.total-P.total)/P.total>0?'+':'')+pct((L.total-P.total)/P.total):'–'}</td></tr></tbody></table></div></div>
+      cats.map((k,i)=>{const v=L.cats[k]||0,pv=P?P.cats[k]||0:0;return `<tr><td><span class="dot" style="background:var(${CATCOL[i%7]})"></span>${esc(cn(k))}</td><td class="n">${num(cv(v,L.m))}</td><td class="n">${pct(v/L.total)}</td><td class="n ${pv&&v>pv?'up':pv&&v<pv?'down':''}">${pv?((v-pv)/pv>0?'+':'')+pct((v-pv)/pv):'–'}</td></tr>`}).join('')+
+      `<tr class="tot"><td>${T('总库存','Total')}</td><td class="n">${num(cv(L.total,L.m))}</td><td class="n">100%</td><td class="n">${P?((L.total-P.total)/P.total>0?'+':'')+pct((L.total-P.total)/P.total):'–'}</td></tr></tbody></table></div></div>
   </div>`;
   return [h,()=>{
     const ms=rows.map(r=>r.m), lab={show:true,position:'top',color:css('--ink2'),fontSize:11,fontWeight:500};
@@ -1402,10 +1403,10 @@ function pgInventory(){
     const byM=Object.fromEntries(p.monthly.filter(r=>r.m<=S.month).map(r=>[r.m,r])), V=f=>k=>{ const r=byM[k]; return r?f(r):null; };
     yoyChart('i1',Y,V(r=>r.dio),v=>v.toFixed(1)+T(' 天',' d'),v=>Math.round(v),t.dio,t.dio,css('--accent2'));
     yoyChart('i2',Y,V(r=>r.lr),v=>(v*100).toFixed(2)+'%',v=>(v*100).toFixed(1)+'%',t.lr,t.lr!=null?pct(t.lr):'',css('--s3'));
-    yoyChart('i3',Y,V(r=>conv(r.total,p.cur,r.m)),v=>money(v)+' '+cur,v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':money(v),null,null,css('--s7'));
+    yoyChart('i3',Y,V(r=>cv(r.total,r.m)),money,v=>Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':money(v),null,null,css('--s7'));
     const b=base();
-    mk('i4',{...b,grid:{...b.grid,top:16},tooltip:{...b.tooltip,valueFormatter:v=>money(v)+' '+cur},xAxis:xa(b),yAxis:{...b.yAxis,axisLabel:{...b.yAxis.axisLabel,formatter:money}},
-      series:cats.map((k,i)=>({name:cn(k),type:'bar',stack:'a',barCategoryGap:'34%',itemStyle:{color:css(CATCOL[i%7]),borderColor:css('--surface'),borderWidth:1},data:rows.map(r=>conv(r.cats[k]||0,p.cur,r.m))}))});
+    mk('i4',{...b,grid:{...b.grid,top:16},tooltip:{...b.tooltip,valueFormatter:v=>money(v)},xAxis:xa(b),yAxis:{...b.yAxis,axisLabel:{...b.yAxis.axisLabel,formatter:money}},
+      series:cats.map((k,i)=>({name:cn(k),type:'bar',stack:'a',barCategoryGap:'34%',itemStyle:{color:css(CATCOL[i%7]),borderColor:css('--surface'),borderWidth:1},data:rows.map(r=>cv(r.cats[k]||0,r.m))}))});
   }];
 }
 
@@ -1447,9 +1448,8 @@ function pgTender(){
   const sg=(v,d=0)=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:d});
   const sgp=(v,d=0)=>v==null?'–':(v>0?'+':v<0?'−':'')+pct(Math.abs(v),d);
 
-  const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div><div class="cs">${sub}</div></div>${right?`<div class="cv">${right}</div>`:''}</div>`;
+  const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div>${sub?`<div class="cs">${sub}</div>`:''}</div>${right?`<div class="cv">${right}</div>`:''}</div>`;
   const link=D.tenderUrl?`<a class="xl" href="${D.tenderUrl}" target="_blank" rel="noopener">${T('具体航线数据：Shipping Tender Info Summary','Lane details: Shipping Tender Info Summary')} ↗</a>`:'';
-  const note=T((D.mxDest?`墨西哥目的港本地费按 ${num(D.mxDest)} USD/柜计 · `:'')+'每柜均价不含 AISH',(D.mxDest?`Mexico destination local at ${num(D.mxDest)} USD · `:'')+'per-HQ40 averages excl. AISH');
   const mon=m=>S.lang==='zh'?(+m.slice(5))+'月':MON[+m.slice(5)-1].slice(0,3), mrg=a=>!a.length?'':a.length===1?mon(a[0]):(S.lang==='zh'?(+a[0].slice(5))+'–'+mon(a[a.length-1]):mon(a[0])+'–'+mon(a[a.length-1]));
 
   // ① 海运费总额：今年 1 月到截至月；和去年同期比只用两年都有招标数据的月份
@@ -1469,24 +1469,24 @@ function pgTender(){
   // 上航所已经发布、表里还没录的期数（发布日期来自 GitHub 每天取的 data/market.json）
   const lagN=SC&&SC.last&&D.sse&&D.sse.date>SC.last?Math.round((new Date(D.sse.date)-new Date(SC.last))/6048e5):0;
   const lagTip=lagN?` · <b class="lagtip">${T(`上航所已发布到 ${D.sse.date}，表里还差 ${lagN} 期`,`SSE has published up to ${D.sse.date}; ${lagN} week(s) not entered yet`)}</b>`:'';
-  let h=`<div class="sech"><span>${T('海运费与运价','Spend and rates')}</span><span class="lab">${note}${link?' · '+link:''}</span></div>
+  let h=`<div class="sech"><span>${T('海运费与运价','Spend and rates')}</span><span class="lab">${link}</span></div>
   <div class="grid2">
-    <div class="card bigc">${head(T('每月海运费','Monthly spend'),T(`${Y} 对比 ${Y-1} · 招标柜量 × 中标总价（门到门）`,`${Y} vs ${Y-1} · tender volume × awarded total (door to door)`),
+    <div class="card bigc">${head(T('每月海运费','Monthly spend'),'',
       `<b>${money(ytdS)}</b><em style="color:var(--ink2)">USD · ${ytdLab} · ${num(ytdQ,0)} ${T('柜','HQ40')}${cmp.length?T(` · ${mrg(cmp)}较 ${Y-1} 年 ${sgp(s1/s0-1)}`,` · ${mrg(cmp)} vs ${Y-1} ${sgp(s1/s0-1)}`):''}</em>`)}<div id="s1" class="chart" style="height:300px"></div></div>
-    <div class="card bigc">${head(T('每柜总价 vs 原油价格','Freight per HQ40 vs crude oil'),T(`以 ${b0<0?'–':ml(ms[b0])} = 100 · 原油为布伦特月均价 · 鼠标停在点上看实际值`,`${b0<0?'–':ml(ms[b0])} = 100 · Brent monthly average · hover for actual values`),
+    <div class="card bigc">${head(T('每柜总价 vs 原油价格','Freight per HQ40 vs crude oil'),`${b0<0?'–':ml(ms[b0])} = 100`,
       `<b>${fi<0?'–':num(fr[fi])} USD</b><em style="color:var(--ink2)">${T('布伦特','Brent')} ${oi<0?'–':oil[oi].toFixed(1)} USD/${T('桶','bbl')} · ${oi<0?'':ml(ms[oi])}</em>`)}<div id="t1" class="chart" style="height:300px"></div></div>
   </div>
-  <div class="sech"><span>${T('中标价 vs 市场指数','Awarded rate vs market index')}</span><span class="lab">${SC?T(`招标表海运费（港到港）· USD/40 尺 · 指数取当月各期均值，只有 20 尺的周按实测比例折 40 尺 · 指数更新到 ${SC.last||'–'}`,`Tender sea freight (port to port) · USD/40ft · index = monthly mean · up to ${SC.last||'–'}`)+lagTip:''}</span></div>
-  ${SL.length?`<div class="g3">`+SL.map((L,j)=>`<div class="card bigc">${head(esc(L.name),T(`对比 ${esc(L.idx)}`,`vs ${esc(idxN(L.idx))}`)+(L.gap==null?'':T(` · 柜量×差额 ${sg(L.usd)} USD`,` · volume × gap ${sg(L.usd)} USD`)),
-      L.gap==null?'':`<b style="color:${L.gap>0?'var(--crit)':'var(--good)'}">${sgp(L.gap)}</b><em style="color:var(--ink2)">${T(`${Y} 年加权，${L.gap>0?'高于':'低于'}指数`,`${Y} weighted vs index`)}</em>`)}<div id="sc${j}" class="chart" style="height:260px"></div></div>`).join('')+`</div>`
+  <div class="sech"><span>${T('中标价 vs 市场指数','Awarded rate vs market index')}</span><span class="lab">${SC?T(`USD/40 尺 · 指数更新到 ${SC.last||'–'}`,`USD/40ft · index up to ${SC.last||'–'}`)+lagTip:''}</span></div>
+  ${SL.length?`<div class="g3">`+SL.map((L,j)=>`<div class="card bigc">${head(esc(L.name),T(`对比 ${esc(L.idx)}`,`vs ${esc(idxN(L.idx))}`),
+      L.gap==null?'':`<b title="${T('柜量×差额 ','volume × gap ')}${sg(L.usd)} USD" style="color:${L.gap>0?'var(--crit)':'var(--good)'}">${sgp(L.gap)}</b><em style="color:var(--ink2)">${T(`${Y} 年加权，${L.gap>0?'高于':'低于'}指数`,`${Y} weighted vs index`)}</em>`)}<div id="sc${j}" class="chart" style="height:260px"></div></div>`).join('')+`</div>`
     :`<div class="card"><span class="lab">${T('还读不到市场指数表（SharePoint：02_Platform Settings/Market Index.xlsx）','Market index file not found (02_Platform Settings/Market Index.xlsx)')}</span></div>`}
   `;
   // ③ 各基地过去 12 个月走势
   const m12=ms.slice(-12), order=[...OV_CODES,'AIUS'];
   const per=[...new Set(TP.flatMap(p=>p.lanes.map(l=>l.plant)))].filter(c=>c!=='AISH').sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b)))
     .map(c=>{ const v=m12.map(m=>wAvg(LM[m],'total',x=>x.plant===c)), li=lastI(v), f=v.findIndex(x=>x!=null); return {c,v,last:li<0?null:v[li],chg:li>f&&f>=0?v[li]/v[f]-1:null}; }).filter(r=>r.last!=null);
-  h+=`<div class="sech"><span>${T('各基地每柜总价 · 过去 12 个月','Total per HQ40 by plant · last 12 months')}</span><span class="lab">${T('按收货工厂 · USD/HQ40','By consignee plant · USD/HQ40')}</span></div>
-  <div class="tg" style="--tgc:${per.length%4&&per.length%3===0?3:4}">`+per.map((r,j)=>`<div class="card tc"><div class="tch"><div><b>${r.c}</b><span>${pname(r.c)||''}</span></div><div class="tcv"><b>${num(r.last)}</b><em style="color:${r.chg==null?'var(--ink2)':r.chg>0?'var(--crit)':'var(--good)'}">${r.chg==null?'':(r.chg>0?'▲ ':'▼ ')+pct(Math.abs(r.chg),0)+' '+T('12 个月','12 mo')}</em></div></div><div id="tp${j}" class="chart" style="height:150px"></div></div>`).join('')+`</div>`;
+  h+=`<div class="sech"><span>${T('各基地每柜总价 · 过去 12 个月','Total per HQ40 by plant · last 12 months')}</span><span class="lab">${'USD/HQ40'}</span></div>
+  <div class="tg" style="--tgc:${per.length%4&&per.length%3===0?3:4}">`+per.map((r,j)=>`<div class="card tc"><div class="tch"><div><b>${r.c}</b></div><div class="tcv"><b>${num(r.last)}</b><em style="color:${r.chg==null?'var(--ink2)':r.chg>0?'var(--crit)':'var(--good)'}">${r.chg==null?'':(r.chg>0?'▲ ':'▼ ')+pct(Math.abs(r.chg),0)+' '+T('12 个月','12 mo')}</em></div></div><div id="tp${j}" class="chart" style="height:150px"></div></div>`).join('')+`</div>`;
 
   return [h,()=>{
     const tot=css('--accent2');
@@ -1520,7 +1520,7 @@ function pgTender(){
 function siteBar(){ return ''; }
 function pilotEmpty(s, what){ return `<div class="empty"><b>${s.code} ${T('还没有数据','has no data yet')}</b><br>${T(`AISK 没有 ERP，${what}由工厂按总部模版每月更新到 SharePoint。站点和模版建好、AISK 上传第一份后，这里自动出现。<br>在那之前，可以切到 Saltillo 或 Baxter，用它们现有的表看这个模块的效果。`,`AISK has no ERP; the plant will update ${what} monthly on SharePoint using the HQ template. Switch to Saltillo or Baxter to preview this module.`)}</div>`; }
 
-/* ABC：某基地最近一周准确率、执行率、差异金额，两个仓近 4 周准确率、反复不准件号数（口径同盘点分析）
+/* ABC：某基地最近一周准确率、执行率、差异金额，两个仓近 4 周准确率、重复差异件号数（口径同盘点分析）
    最近一周 = 最后一次盘点和最后一个已过的计划盘点日里晚的那天所在的周：停盘了也会显示出来 */
 const ABT = Object.assign({acc:0.95, exec:0.95}, D.abcTarget||{});   // 目标：SharePoint settings.json 的 abcTarget
 function abcStats(s){
@@ -1554,7 +1554,7 @@ function abcStatus(s,x){
   else if(x.acc<ABT.acc){ lvl=2; why.push(T(`准确率比目标低 ${gap(x.acc,ABT.acc)}`,`Accuracy ${gap(x.acc,ABT.acc)} below target`)); }
   if(x.ex!=null&&x.ex<ABT.exec){ lvl=2; why.push(T(`执行率比目标低 ${gap(x.ex,ABT.exec)}`,`Execution ${gap(x.ex,ABT.exec)} below target`)); }
   const ne=abcNoErp(s).filter(y=>y.d>=x.from4).length;
-  if(x.rep){ lvl=Math.max(lvl,1); why.push(T(`${x.rep} 个件号反复不准`,`${x.rep} repeat offenders`)); }
+  if(x.rep){ lvl=Math.max(lvl,1); why.push(T(`${x.rep} 个件号重复差异`,`${x.rep} parts with repeat variances`)); }
   if(ne){ lvl=Math.max(lvl,1); why.push(T(`${ne} 天缺当天 ERP 导出`,`${ne} days without same-day ERP`)); }
   return {lvl, why};
 }
@@ -1568,8 +1568,8 @@ function abcPlanEx(s, done, cs, keep){ const N={A:0,B:0,C:0}; s.parts.forEach(p=
 function abcIdle(s){
   const P=s.parts||[], N={A:0,B:0,C:0}; P.forEach(p=>N[p[2]]++);
   const all=s.plan?[...new Set(['A','B','C'].flatMap(c=>N[c]?s.plan[c]||[]:[]))].sort():[], nx=all.find(d=>d>=D.generated), missed=all.filter(d=>d<D.generated).length;
-  if(!P.length) return `${abPill(3)}<div class="abtv none">${s.unc?T('等基地分类','Awaiting classes'):T('等 A/B/C 清单','Awaiting A/B/C list')}</div><div class="abtd">${s.unc?T(`${s.unc} 个件号待基地在 D 列选 A/B/C`,`${s.unc} parts awaiting A/B/C in column D`):(s.fmt==='v2'?T('ABC_Count.xlsx 里还没有件号','No parts in ABC_Count.xlsx yet'):T('文件夹里还没有 ABC_Count.xlsx','No ABC_Count.xlsx in the folder yet'))}</div>`;
-  return `${abPill(missed?2:3)}<div class="abtv none">${missed?T('没有盘点记录','No counts'):nx?T(`${nx.slice(5)} 开始盘`,`Starts ${nx.slice(5)}`):T('还没排日期','No dates yet')}</div><div class="abtd">${missed?T(`已过 ${missed} 个盘点日没有记录`,`${missed} past count days with no counts`):nx?T(`第一次盘点 ${nx}`,`First count ${nx}`):''}</div>
+  if(!P.length) return `${abPill(3)}<div class="abtv none">${s.unc?T('等基地分类','Awaiting classes'):T('等 A/B/C 清单','Awaiting A/B/C list')}</div><div class="abtd">${s.unc?T(`${s.unc} 个件号`,`${s.unc} parts`):''}</div>`;
+  return `${abPill(missed?2:3)}<div class="abtv none">${missed?T('没有盘点记录','No counts'):nx?T(`${nx.slice(5)} 开始盘`,`Starts ${nx.slice(5)}`):T('还没排日期','No dates yet')}</div><div class="abtd">${missed?T(`已过 ${missed} 个盘点日`,`${missed} count days passed`):''}</div>
     <div class="pcr"><span>A / B / C</span><b>${N.A} / ${N.B} / ${N.C}</b></div>
     ${s.unc?`<div class="pcr"><span>${T('待分类','Unclassified')}</span><b>${s.unc}</b></div>`:''}
     ${s.fmt==='v2'?`<div class="pcr"><span>${T('总部批准','HQ approval')}</span><b class="${s.approved?'':'over'}">${s.approved||T('待批准','Pending')}</b></div>`:''}`;
@@ -1578,7 +1578,7 @@ function abcIdle(s){
 function abcPlanCard(s){
   if(!s.plan) return '';
   const N={A:0,B:0,C:0}; s.parts.forEach(p=>N[p[2]]++); const done=abcDone(s);
-  return `<div class="card"><div class="chd"><div><div class="ct">${T('盘点计划','Count plan')}</div><div class="cs">${T('日期取自 ABC_Count.xlsx 各页第 1 行（总部按频次排好）','Dates from row 1 of each sheet in ABC_Count.xlsx (planned by HQ)')}${s.approved?' · '+T(`总部批准 ${s.approved}`,`HQ approved ${s.approved}`):' · '+T('分类待总部批准','Classes pending HQ approval')}${s.kind==='demo'?'':' · '+T('每个盘点日都要把当天的金蝶实时库存导出放进 ERP Stock 文件夹','Each count day needs that day\'s ERP stock export in the ERP Stock folder')}${s.unc?' · '+T(`另有 ${s.unc} 个件号待分类`,`${s.unc} more parts unclassified`):''}</div></div></div>
+  return `<div class="card"><div class="chd"><div><div class="ct">${T('盘点计划','Count plan')}${s.approved?'':`<i class="pm">${T('待总部批准','HQ approval pending')}</i>`}${s.unc?`<i class="pm">${T(`${s.unc} 个待分类`,`${s.unc} unclassified`)}</i>`:''}</div></div></div>
     <div class="tw"><table class="dt"><thead><tr><th>${T('类别','Class')}</th><th class="n">${T('件号','Parts')}</th><th>${T('频次','Frequency')}</th><th>${T('排到','Dates')}</th><th class="n">${T('共排','Planned')}</th><th class="n">${T('已过','Past')}</th><th>${T('下次','Next')}</th><th class="n">${T('执行率','Execution')}</th></tr></thead><tbody>`+
     ['A','B','C'].map(c=>{ const pl=s.plan[c]||[], past=pl.filter(d=>d<D.generated), nx=pl.find(d=>d>=D.generated), ex=abcPlanEx(s,done,[c],()=>true);
       return `<tr><td><i class="cb sm" style="background:var(--abc${c})">${c}</i></td><td class="n">${N[c]}</td><td>${FREQ_L(s.freq&&s.freq[c])}</td><td>${pl.length?pl[0]+' → '+pl[pl.length-1]:'–'}</td><td class="n">${pl.length}</td><td class="n">${past.length}</td><td>${nx||'–'}</td><td class="n">${ex==null?'–':pct(ex,0)}</td></tr>`; }).join('')+`</tbody></table></div></div>`;
@@ -1589,29 +1589,28 @@ function pgCount(){
   const tile=s=>{ const x=abcStats(s), d=x&&x.prev!=null&&x.acc!=null?x.acc-x.prev:null, st=x?abcStatus(s,x):null;
     const tgt=(v,t)=>v==null?'':`<small class="${v<t?'r':'g'}">${T('目标','target')} ${pct(t,0)}</small>`;
     return `<a class="abtc" data-abc="${s.code}">
-      <div class="abth"><div><b>${s.code}</b><span>${T(s.zh||s.code,s.en||s.code)}</span></div>${s.kind==='demo'?`<i class="tag">${T('演示','Demo')}</i>`:s.kind==='pilot'?`<i class="tag gray">${T('试点','Pilot')}</i>`:''}</div>
+      <div class="abth"><div><b>${s.code}</b></div>${s.kind==='demo'?`<i class="tag">${T('演示','Demo')}</i>`:s.kind==='pilot'?`<i class="tag gray">${T('试点','Pilot')}</i>`:''}</div>
       ${x?`${abPill(st.lvl)}
       <div class="abtv${x.acc!=null&&x.acc<ABT.acc?' bad':''}">${x.acc!=null?(x.acc*100).toFixed(1):'–'}<span>%</span><em>${T('准确率','accuracy')} · ${T('目标','target')} ${pct(ABT.acc,0)}</em></div>
       <div class="abtd ${d==null?'':d>=0?'g':'r'}">${d==null?T('最近一周','Latest week'):(d>=0?'▲ ':'▼ ')+(Math.abs(d)*100).toFixed(1)+'pt '+T('较前一周','WoW')}</div>
-      <div class="pcr"><span>${T('执行率','Execution')}<small>${T('最近一周','latest week')}</small></span><b class="${x.ex!=null&&x.ex<ABT.exec?'over':''}">${x.ex==null?'–':pct(x.ex,0)}${tgt(x.ex,ABT.exec)}</b></div>
+      <div class="pcr"><span>${T('执行率','Execution')}</span><b class="${x.ex!=null&&x.ex<ABT.exec?'over':''}">${x.ex==null?'–':pct(x.ex,0)}${tgt(x.ex,ABT.exec)}</b></div>
       ${x.val!=null?`<div class="pcr"><span>${T('差异金额','Variance')}<small>${T('最近一周','latest week')}</small></span><b>${money(x.val)} <small>USD</small></b></div>`:''}
-      <div class="pcr"><span>${T('反复不准','Repeat offenders')}<small>${T('近 4 周','4 wks')}</small></span><b class="${x.rep?'over':''}">${x.rep}<small>${T(' 个件号',' parts')}</small></b></div>
-      ${st.why.length?`<div class="abwhy l${st.lvl}">${T('要看：','Check: ')}${st.why.join(T('；','; '))}</div>`:`<div class="abwhy l0">${T('准确率、执行率都达标，没有要特别看的','Accuracy and execution on target; nothing to flag')}</div>`}
+      <div class="pcr" title="${T('近 4 周','Last 4 weeks')}"><span>${T('重复差异','Repeat variances')}</span><b class="${x.rep?'over':''}">${x.rep}<small>${T(' 个件号',' parts')}</small></b></div>
+      ${st.why.length?`<div class="abwhy l${st.lvl}">${T('要看：','Check: ')}${st.why.join(T('；','; '))}</div>`:`<div class="abwhy l0">${T('准确率、执行率都达标','Accuracy and execution on target')}</div>`}
       <div class="pcf">${T('截至','As of')} ${x.asOf} · ${T('分析','Analysis')} →</div>`
       :abcIdle(s)}
     </a>`; };
   const lvlOf=s=>{ const x=abcStats(s); if(x) return abcStatus(s,x).lvl; const P=s.parts||[]; const N={A:0,B:0,C:0}; P.forEach(p=>N[p[2]]++);
     return P.length&&s.plan&&['A','B','C'].some(c=>N[c]&&(s.plan[c]||[]).some(d=>d<D.generated))?2:3; };
   const sum=list=>{ const n=[0,0,0,0]; list.forEach(s=>n[lvlOf(s)]++); return ABST.map((a,i)=>n[i]?`${T(a[0],a[1])} ${n[i]}`:'').filter(Boolean).join(' · '); };
-  const goal=T(`目标：准确率 ≥ ${pct(ABT.acc,0)}，执行率 ≥ ${pct(ABT.exec,0)}`,`Target: accuracy ≥ ${pct(ABT.acc,0)}, execution ≥ ${pct(ABT.exec,0)}`);
-  const sec=(zh,en,list)=>list.length?`<div class="sech"><span>${T(zh,en)}</span><span class="lab">${sum(list)} · ${goal}</span></div><div class="abt">${list.map(tile).join('')}</div>`:'';
+  const sec=(zh,en,list)=>list.length?`<div class="sech"><span>${T(zh,en)}</span><span class="lab">${sum(list)}</span></div><div class="abt">${list.map(tile).join('')}</div>`:'';
   const h=sec('海外工厂','Overseas plants',OV)+sec('国内工厂','Domestic plants',CN);
   return [h,()=>{}];
 }
 function pgCountSite(){
   const AS=D.abc||[], s=AS.find(x=>x.code===S.abc)||AS[0];
   if(!s||!s.parts||!s.parts.length) return [`<div class="empty"><b>${s?s.code:''} ${T('还没有 ABC 清单','has no ABC lists yet')}</b><br>${s&&s.unc?T(`ABC_Count.xlsx 里有 ${s.unc} 个件号，还等基地在分类页选 A/B/C。`,`ABC_Count.xlsx has ${s.unc} parts waiting for the site to pick A/B/C.`)+'<br>':''}${T('基地在 SharePoint 基地文件夹的 ABC_Count.xlsx 里定好 A/B/C 件号、总部批准后，按 A/B/C 三页排好的日期盘点；第一次盘点记录进来后，这里自动出现分析。','The site lists its A/B/C parts in ABC_Count.xlsx in its SharePoint folder; after HQ approval it counts on the dates planned on sheets A/B/C. Analysis appears after the first counts.')}</div>`,()=>{}];
-  if(!s.days.length) return [`<div class="sech"><span>${s.code} · ${T('还没有盘点记录','no counts yet')}</span><span class="lab">${T('第一次盘点记录进来后，这里自动出现准确率、执行率和差异分析','Accuracy, execution and variance appear after the first counts')}</span></div>${abcPlanCard(s)}`,()=>{}];
+  if(!s.days.length) return [`<div class="sech"><span>${s.code} · ${T('还没有盘点记录','no counts yet')}</span></div>${abcPlanCard(s)}`,()=>{}];
   const tol=s.tol, P=s.parts, CL=['A','B','C'], BC={A:'--abcA',B:'--abcB',C:'--abcC'};
   const WN={rm:T('原材料仓','Raw material'),sm:T('WIP 线边','WIP (shop floor)')};
   const N={}; CL.forEach(c=>N[c]=P.filter(p=>p[2]===c).length);
@@ -1645,7 +1644,7 @@ function pgCountSite(){
     const ld=(PL[c]||[]).filter(d=>d<D.generated).pop(); return ld?[abcPlanEx(s,done,[c],d=>d===ld),ld.slice(5)]:[null,'']; };
   const accS=W.map((_,i)=>accOf(R.filter(x=>x.w===i))), exS=W.map((_,i)=>PL?exW(null,i):exAll(i));
   const varS=wh=>W.map((_,i)=>{ const L=R.filter(x=>x.w===i); return hasPrice?L.reduce((t,x)=>t+Math.abs(x.dv[wh]||0),0):L.filter(x=>x.okW[wh]===false).length; });
-  // 反复不准
+  // 重复差异：近 4 周差异 ≥ 3 次的件号
   const byP={}; R.filter(in4).forEach(x=>{ const o=byP[x.pi]||(byP[x.pi]={pi:x.pi,n:0,bad:0,badW:{rm:0,sm:0},pct:{rm:[],sm:[]},net:0}); o.n++; if(!x.ok) o.bad++; o.net+=(x.dv.rm||0)+(x.dv.sm||0);
     ['rm','sm'].forEach(wh=>{ if(x.okW[wh]===false){ o.badW[wh]++; o.pct[wh].push(x.b[wh]?(x.q[wh]-x.b[wh])/x.b[wh]:0); } }); });
   const avg=a=>a.length?a.reduce((t,v)=>t+v,0)/a.length:null;
@@ -1661,23 +1660,23 @@ function pgCountSite(){
       <div class="ccr"><span>${T('准确率','Accuracy')}<small>${T('上周','last wk')}</small></span><b>${pct(a)}</b><em class="${a!=null&&ap!=null?(a>=ap?'g':'r'):''}">${a!=null&&ap!=null?pts(a-ap):''}</em></div>
       <div class="ccw">${WN.rm} ${pct(whAcc(L4,'rm'),0)} · ${WN.sm} ${pct(whAcc(L4,'sm'),0)}<small>${T('近 4 周','4 wks')}</small></div>
       <div class="ccr"><span>${T('执行率','Execution')}<small>${exLab}</small></span><b>${pct(ex)}</b><em>${!c&&!PL?T('A + B','A + B'):''}</em></div>
-      <div class="ccr"><span>${hasPrice?T('差异金额','Variance'):T('不准次数','Misses')}<small>${T('近 4 周','4 wks')}</small></span><b>${hasPrice?usd(vAbs(L4)):miss(L4)}</b><em>${hasPrice?T('净 ','net ')+usd(vNet(L4))+' USD':''}</em></div></div>`; };
-  const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div><div class="cs">${sub}</div></div>${right?`<div class="cv">${right}</div>`:''}</div>`;
+      <div class="ccr"><span>${hasPrice?T('差异金额','Variance'):T('差异次数','Variances')}<small>${T('近 4 周','4 wks')}</small></span><b>${hasPrice?usd(vAbs(L4)):miss(L4)}</b><em>${hasPrice?T('净 ','net ')+usd(vNet(L4))+' USD':''}</em></div></div>`; };
+  const head=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div>${sub?`<div class="cs">${sub}</div>`:''}</div>${right?`<div class="cv">${right}</div>`:''}</div>`;
   const big=(id,title,sub,val,chg)=>`<div class="card bigc">${head(title,sub,`<b>${val}</b>${chg||''}`)}<div id="${id}" class="chart" style="height:230px"></div></div>`;
   const aNow=accS[lw], aPrev=accS[lw-1], eNow=exS[lw], ePrev=exS[lw-1];
   const NE=abcNoErp(s), neW=i=>NE.filter(x=>wkOf(x.d)===i).length;
   const ch=(a,b)=>a==null||b==null?'':`<em style="color:${a>=b?'var(--good)':'var(--crit)'}">${pts(a-b)} ${T('较前一周','WoW')}</em>`;
-  let h=`<div class="sech"><span>${s.code} · ${T('截至','as of')} ${lastS}</span><span class="lab">${s.kind==='demo'?T('演示数据（按 ERP 实时库存模拟）· 账面数量取 ERP 导出 ','Demo (simulated from ERP stock) · book qty from ERP export ')+s.erpDates.join('、'):T(`账面数量取盘点当天的 ERP 导出 · 共 ${s.erpDates.length} 份，最新 ${s.erpDates.slice().sort().pop()||'–'}`,`Book qty from the same-day ERP export · ${s.erpDates.length} files, latest ${s.erpDates.slice().sort().pop()||'–'}`)}</span></div>
+  let h=`<div class="sech"><span>${s.code} · ${T('截至','as of')} ${lastS}${s.kind==='demo'?` <i class="tag">${T('演示','Demo')}</i>`:''}</span></div>
   ${NE.length?`<div class="banner demo">⚠ ${T(`<b>${NE.length} 个盘点日没有当天的 ERP 导出</b>，账面用的是之前最近的一份：`,`<b>${NE.length} count days have no same-day ERP export</b>; the latest earlier export was used: `)}${NE.slice(-8).reverse().map(x=>`${x.d.slice(5)}${T(x.used?`（用 ${x.used.slice(5)}）`:'（没有导出）',x.used?` (used ${x.used.slice(5)})`:' (none)')}`).join(T('、',', '))}${NE.length>8?T(' 等',' …'):''}。${T('这几天中间的收货、领料会算成差异，准确率可能偏低。请基地在盘点当天把金蝶实时库存导出放进 ERP Stock 文件夹，文件名不用改。','Receipts and issues in between count as variance, so accuracy may read low. Ask the site to save that day\'s ERP stock export in the ERP Stock folder.')}</div>`:''}
   <div class="ccg">${card(null)}${CL.map(card).join('')}</div>
   <div class="g3">
-    ${big('c1',T('盘点准确率','Count accuracy'),T(`按周 · 两个仓都在容差内算准确`,'Weekly · both warehouses within tolerance'),pct(aNow),ch(aNow,aPrev))}
-    ${big('c2',T('执行率','Execution'),PL?T('按周 · 按排好的盘点日期，三类合计','Weekly · against the planned count dates, all classes'):T('按周 · A、B 类（C 类按月看卡片）','Weekly · A and B (C monthly, see cards)'),pct(eNow),ch(eNow,ePrev))}
-    ${big('c3',hasPrice?T('差异金额','Variance value'):T('不准次数','Misses'),hasPrice?T('按周 · |实盘 − 账面| × 单价 · USD','Weekly · |count − book| × price · USD'):T('按周 · 还没有单价，先看次数','Weekly · no price yet, by count'),hasPrice?usd(vAbs(Rw)):miss(Rw),`<em style="color:var(--ink2)">${T('最近一周','last week')}</em>`)}
+    ${big('c2',T('执行率','Execution'),'',pct(eNow),ch(eNow,ePrev))}
+    ${big('c1',T('盘点准确率','Count accuracy'),'',pct(aNow),ch(aNow,aPrev))}
+    ${big('c3',hasPrice?T('差异金额','Variance value'):T('差异次数','Variances'),hasPrice?'USD':'',hasPrice?usd(vAbs(Rw)):miss(Rw),`<em style="color:var(--ink2)">${T('最近一周','last week')}</em>`)}
   </div>
   ${abcPlanCard(s)}
-  <div class="card">${head(T('反复不准的件号','Repeat offenders'),T('近 4 周不准 ≥ 3 次 · 差异 = (实盘 − 账面) ÷ 账面，负数是盘少了','≥3 misses in 4 weeks · variance = (count − book) ÷ book; negative = short'),`<b>${rep.length}</b><em style="color:var(--ink2)">${T('个件号','parts')}</em>`)}
-    ${rep.length?`<div class="tw"><table class="dt rp"><thead><tr><th>${T('件号','Part')}</th><th>${T('物料名称','Name')}</th><th>${T('类别','Class')}</th><th>${T('不准 / 盘点','Misses / counts')}</th><th>${T('主要差在','Mainly in')}</th><th class="n">${T('平均差异','Avg variance')}</th>${hasPrice?`<th class="n">${T('净差异 USD','Net USD')}</th>`:''}</tr></thead><tbody>`+
+  <div class="card">${head(T('重复差异','Repeat variances'),'',`<b>${rep.length}</b><em style="color:var(--ink2)">${T('个件号','parts')}</em>`)}
+    ${rep.length?`<div class="tw"><table class="dt rp"><thead><tr><th>${T('件号','Part')}</th><th>${T('物料名称','Name')}</th><th>${T('类别','Class')}</th><th>${T('差异 / 盘点','Variances / counts')}</th><th>${T('主要差在','Mainly in')}</th><th class="n">${T('平均差异','Avg variance')}</th>${hasPrice?`<th class="n">${T('净差异 USD','Net USD')}</th>`:''}</tr></thead><tbody>`+
     rep.slice(0,12).map(o=>{ const p=P[o.pi], wh=o.badW.sm>=o.badW.rm?'sm':'rm', a=avg(o.pct[wh]);
       return `<tr><td class="pn">${esc(p[0])}</td><td>${esc(p[1])}</td><td><i class="cb sm" style="background:var(${BC[p[2]]})">${p[2]}</i></td><td><span class="mb"><i style="width:${(o.bad/o.n*100).toFixed(0)}%"></i></span>${o.bad} / ${o.n}</td><td>${WN[wh]}</td><td class="n ${a<0?'up':''}">${a==null?'–':(a>0?'+':'')+pct(a)}</td>${hasPrice?`<td class="n ${o.net<0?'up':''}">${usd(o.net)}</td>`:''}</tr>`; }).join('')+`</tbody></table></div>${rep.length>12?`<p class="note" style="margin:8px 0 0">${T(`另有 ${rep.length-12} 个，见 SharePoint 盘点表`,`${rep.length-12} more`)}</p>`:''}`:`<p class="note">${T('近 4 周没有','None in the last 4 weeks')}</p>`}</div>`;
   return [h,()=>{
