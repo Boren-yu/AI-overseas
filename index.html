@@ -419,15 +419,35 @@ table.omt td.b{color:var(--muted)}
 .omt .oc.y{font-weight:650}
 .omt .oc.ok{background:var(--okbg);color:var(--okink)}
 .omt .oc.bad{background:var(--badbg);color:var(--badink)}
-.omt tr.go{cursor:pointer}
-.omt tr.go:hover td:first-child{color:var(--accent2)}
+.omt tr.go td:first-child{cursor:pointer}
+.omt tr.go td:first-child:hover{color:var(--accent2)}
 .omt tr.sel td:first-child{color:var(--accent);background:var(--segOn)}
 .omt tr.tot td{font-weight:650}
+/* 总览表头两层：HVAC / HEX 归在单位可控成本、OEE 下面 */
+.osc th.g{padding-bottom:0}.osc th.g span{display:block;padding-bottom:5px;border-bottom:1px solid var(--border)}
+.osc.k6 th:first-child{width:13%}.osc thead tr+tr th{padding-top:0;color:var(--muted);font-size:12px}.osc thead tr+tr th:first-child{width:auto;text-align:center}
+.osc .ob,.omt .oc{position:relative}
+.opsb{margin-bottom:26px}.opsb>.card{margin-bottom:0;display:flex;flex-direction:column}.opsb>.card>.chart{margin-top:auto}   /* 图靠底对齐：一边图例折行，两张图也不会错开 */
+@media (max-width:640px){.opsb .chd .cv{flex:1 1 100%;flex-direction:row;align-items:baseline;justify-content:space-between}}
+.opss{margin-top:2px}
+.opsb .cv b small{font-size:15px;font-weight:500;color:var(--muted)}
+/* 事故说明：角上小点 = 有说明；停上去或点一下弹出 */
+[data-inc]{cursor:pointer}
+.incm{position:absolute;top:8px;right:8px;width:6px;height:6px;border-radius:50%;background:currentColor}.omt .incm{top:5px;right:5px;width:5px;height:5px}
+.omt .oc[data-inc]:hover{box-shadow:inset 0 0 0 1.5px currentColor}
+#incp{position:fixed;z-index:30;left:0;top:0;width:min(340px,calc(100vw - 24px));max-height:min(420px,calc(100vh - 24px));overflow:auto;padding:14px 16px;border-radius:12px;background:var(--surface);border:1px solid var(--border);box-shadow:0 8px 28px rgba(16,24,40,.16);font-size:13px;line-height:1.55;color:var(--ink);opacity:0;transform:translateY(4px);visibility:hidden;transition:opacity .15s,transform .15s,visibility 0s .15s}
+#incp.on{opacity:1;transform:none;visibility:visible;transition:opacity .15s,transform .15s}#incp.pin{border-color:var(--accent2)}
+#incp p{margin:0}.inch{display:flex;align-items:baseline;gap:8px}.inch b{font-size:15px}.inch span{color:var(--muted);font-size:12px}.inch em{margin-left:auto;font-style:normal;font-weight:650;color:var(--badink)}
+.incx{margin-top:10px;padding-top:10px;border-top:1px solid var(--grid)}.inct{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:2px}.inct i{font-style:normal;padding:0 8px;border-radius:999px;background:var(--grid);color:var(--ink2)}
+.incq{font-weight:600}.incr{display:flex;gap:10px;margin-top:4px;font-size:12px;color:var(--ink2)}.incr span{flex:none;width:56px;color:var(--muted)}html[lang="en"] .incr span{width:78px}
+.inc0{margin-top:10px;padding-top:10px;border-top:1px solid var(--grid);font-size:12px;color:var(--muted)}
+.incgo{margin-top:12px;padding:0;border:0;background:none;font:inherit;font-weight:500;color:var(--accent2);cursor:pointer}
+@media (prefers-reduced-motion:reduce){#incp{transition:none!important}}
 .bigc .onone{border:0;margin:0;padding:88px 0;font-size:13px;color:var(--muted)}
 table.onote td{white-space:normal;vertical-align:top}
 @media (max-width:1100px){table.osc th:first-child,table.osc td:first-child,table.omt th:first-child,table.omt td:first-child{position:sticky;left:0;z-index:2;background:var(--surface)}
   .omt tr.sel td:first-child{background:linear-gradient(var(--segOn),var(--segOn)),var(--surface)}}
-@media (max-width:640px){table.osc{border-spacing:6px;min-width:600px}table.osc th:first-child{width:92px}.osc .on b{font-size:15px}.osc .ob b{font-size:16px}table.omt{min-width:760px}table.omt th:first-child{width:112px}
+@media (max-width:640px){table.osc{border-spacing:6px;min-width:680px}table.osc th:first-child{width:92px}.osc .on b{font-size:15px}.osc .ob b{font-size:16px}table.omt{min-width:760px}table.omt th:first-child{width:112px}
   .tiles:has(.otile){grid-template-columns:1fr 1fr;gap:12px}button.otile{padding:14px}button.otile .v{font-size:26px}}
 
 .boot{max-width:520px;margin:12vh auto;text-align:center;color:var(--ink2);font-size:14px}
@@ -475,7 +495,8 @@ const fullPath = f => (f.at === 'od' ? CFG.root + '/' : '') + f.path;
 const encPath = p => p.split('/').map(encodeURIComponent).join('/');
 
 function mockStore() {
-  const url = (f, sub) => '../mock/' + f.at + '/' + encPath(fullPath(f) + (sub ? '/' + sub : ''));
+  const url = (f, sub) => QS.has('demo') && f === CFG.files.ops ? '../mock/ops_demo' + (sub ? '/' + encPath(sub) : '')   // ?mock&demo：海外运营看本机的演示表
+    : '../mock/' + f.at + '/' + encPath(fullPath(f) + (sub ? '/' + sub : ''));
   return {
     async signIn() { return { name: '本机测试', email: 'test@local' }; },
     async bytes(f, sub) { const r = await fetch(url(f, sub), { cache: 'no-store' }); return r.ok ? r.arrayBuffer() : null; },
@@ -912,7 +933,7 @@ function opsEntityRows(rows) {
     for (let k = i + 1, gap = 0; k < rows.length && gap < 3; k++) {
       const e = txt((rows[k] || [])[j]); if (!e) { gap++; continue; } gap = 0;
       if (e === 'MTD' || e === 'Entity') break;
-      if (!/total$/i.test(e)) out.push({ e, m: MON3.map((_, t) => num(rows[k][j + 1 + t])) });
+      if (!/total$/i.test(e)) out.push({ e, m: MON3.map((_, t) => num(rows[k][j + 1 + t])), r: k, c: j + 1 });   // r、c = 1 月那格的位置，读批注用
     }
     return out;
   }
@@ -933,26 +954,55 @@ function opsNotes(rows, first, second, keys) {           // 说明表：表头�
   }
   return [];
 }
+/* 工伤事故的说明，每条带月份 t（0–11）。两种写法都读，可以混用：
+   ① 表下面的 Comments 区（Entity | Issue description | Containment | Preventive action | Status）：一起事故一行，同一家可以写多行
+      （工厂名写不写都行，空着 = 接上一行的工厂）；有 Month 列就按它，没有就算表里的当前月；
+   ② 直接写在数字那一格上的批注（右键 → 批注），就是那家那个月的 */
+function opsMonth(v) {
+  if (v instanceof Date) return new Date(v.getTime() + 432e5).getMonth();
+  if (num(v) != null) return v >= 1 && v <= 12 ? Math.round(v) - 1 : null;
+  const s = txt(v), k = MON3.findIndex(m => s.slice(0, 3).toLowerCase() === m.toLowerCase()); if (k >= 0) return k;
+  const m = s.match(/^\d{4}[-\/.年]\s*(\d{1,2})/) || s.match(/^(\d{1,2})\s*月?$/); return m && +m[1] >= 1 && +m[1] <= 12 ? +m[1] - 1 : null;
+}
+function opsIncidents(rows, sheet, safety, mi) {
+  const out = [], K = { issue: /issue/i, contain: /containment/i, prevent: /preventive/i, status: /status/i, month: /^(month|date|月)/i };
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] || [], j = r.findIndex((v, n) => /^entity$/i.test(txt(v)) && /issue/i.test(txt(r[n + 1]) + txt(r[n + 2])));
+    if (j < 0) continue;
+    const col = {}; Object.entries(K).forEach(([k, re]) => { const n = r.findIndex((v, x) => x > j && re.test(txt(v))); if (n >= 0) col[k] = n; });
+    for (let k = i + 1, gap = 0, cur = ''; k < rows.length && gap < 5; k++) {
+      const x = rows[k] || [], e = txt(x[j]), o = {}; ['issue', 'contain', 'prevent', 'status'].forEach(f => { o[f] = col[f] == null ? '' : txt(x[col[f]]); });
+      if (e) cur = e; const any = Object.values(o).some(Boolean); if (!e && !any) { gap++; continue; } gap = 0;
+      if (any && cur) { const t = col.month == null ? null : opsMonth(x[col.month]); out.push({ e: cur, t: t == null ? mi : t, ...o }); }
+    }
+    break;
+  }
+  safety.forEach(s => MON3.forEach((_, t) => { const c = sheet && sheet[XLSX.utils.encode_cell({ r: s.r, c: s.c + t })];
+    ((c && c.c) || []).forEach(n => { const v = txt(n.t).replace(/^\[Threaded comment\][\s\S]*?Comment:\s*/i, '').replace(/^[^\n:：]{1,40}[:：]\s*\n/, '').trim(); if (v) out.push({ e: s.e, t, issue: v, contain: '', prevent: '', status: '' }); }); }));
+  return out;
+}
 function opsBook(wb, file) {
   const sh = re => { const n = wb.SheetNames.find(x => re.test(x)); return n ? wb.Sheets[n] : null; };
   const rows = s => s ? rowsOf(s) : [];
   const con = rows(sh(/content/i)), find = lab => { const r = con.find(x => (x || []).some(v => txt(v).toLowerCase() === lab)); return r ? r[r.findIndex(v => txt(v).toLowerCase() === lab) + 1] : null; };
   const safetyS = sh(/safety/i), sRows = rows(safetyS), cRows = rows(sh(/copq/i));
-  const safety = opsEntityRows(sRows), ucc = opsBlocks(rows(sh(/controllable/i))), oee = opsBlocks(rows(sh(/oee/i))), copq = opsBlocks(cRows), cipm = opsEntityRows(cRows);
+  const safety = opsEntityRows(sRows), uH = sh(/(ucc|controllable).*hvac/i), uX = sh(/(ucc|controllable).*hex/i), u0 = uH || uX ? null : sh(/controllable|ucc/i),
+    // 单位可控成本：新表分 HVAC、HEX 两页；旧表只有一页没分，键是空的，页面照旧显示成一块
+    ucc = u0 ? { '': opsBlocks(rows(u0)) } : { HVAC: opsBlocks(rows(uH)), HEX: opsBlocks(rows(uX)) }, oee = opsBlocks(rows(sh(/oee/i))), copq = opsBlocks(cRows), cipm = opsEntityRows(cRows);
   // 当前月份：目录页「Current month」，没有就取有数的最后一个月
   let mi = MON3.indexOf(txt(find('current month')).slice(0, 3));
   if (mi < 0) { mi = 0; safety.forEach(r => r.m.forEach((v, t) => { if (v != null && t > mi) mi = t; })); }
   // 模版自带的随机数还没换掉 → 页面在那一块标「演示」；按页分开看，哪页填了真数哪页的标签就没了
   const rnd = s => !!s && Object.values(s).some(c => c && typeof c.f === 'string' && /RANDBETWEEN/i.test(c.f));
-  const demo = { safety: rnd(safetyS), ucc: rnd(sh(/controllable/i)), oee: rnd(sh(/oee/i)), copq: rnd(sh(/copq/i)) };
+  const all = /演示|demo/i.test(file.name), demo = { safety: all || rnd(safetyS), ucc: all || [u0, uH, uX].some(rnd), oee: all || rnd(sh(/oee/i)), copq: all || rnd(sh(/copq/i)) };
   return { file: file.name, modified: file.modified || null, year: num(find('current year')) || null, mi, demo,
-    safety, safetyNotes: opsNotes(sRows, 'Entity', 'Issue description', ['Entity', 'Issue', 'Containment', 'Preventive', 'Status']),
+    safety, incidents: opsIncidents(sRows, safetyS, safety, mi),
     ucc, oee, copq, cipm, copqNotes: opsNotes(cRows, 'Plant', 'COPQ cost', ['Plant', 'Issue', 'Measure']) };
 }
 
 /* 这份 MBR 表填了实际数没有：安全填了就算（0 起也是数）；成本、OEE、COPQ 看有没有不是 0 的月度数（空模版的公式会算出 0）；预算不算 */
 const opsFilled = o => o.safety.some(r => r.m.some(v => v != null))
-  || [o.ucc, o.oee, o.copq].some(g => Object.values(g).some(b => Object.values(b.m).some(a => a.some(v => v))));
+  || [...Object.values(o.ucc), o.oee, o.copq].some(g => Object.values(g).some(b => Object.values(b.m).some(a => a.some(v => v))));
 
 /* 第一段：总览要的数据（月度汇总、竞标、市场、国内），读完就先画页面 */
 async function loadCore(log) {
@@ -1846,19 +1896,21 @@ function pgData(){
 }
 
 /* ================= 海外运营板块（MBR OPS，海外运营组每月上传到 SharePoint 06_Overseas Operations） =================
-   2026-12-24 博仁定：主页 = 一张大的数据总览，好的绿、不好的红，点方框进对应模块；模块里按月看；只放几个关键指标，不要花哨。
-   所以：总览（四个数 + 一张红绿表）→ 点指标方框进模块、点工厂名看这家全部指标；每页最多一种图，图只用一个蓝色。 */
+   主页 = 一张大的数据总览，好的绿、不好的红，点方框进对应模块（2026-12-24 博仁定）。
+   2026-12-30 博仁定：成本、OEE 都分 HVAC 和 HEX 两块，各比各的；每块左图 = 自己工厂每月（纵向），右图 = 各工厂对比（横向，从好到差排）；
+   成本、COPQ 用构成柱状图（样子同「月度库存明细」的库存构成），不再用每月明细数字表；OEE 的「预算」一律叫「目标」；
+   工伤的方框鼠标停上去或点一下，弹出那起事故的说明。 */
 const OPS_PAGES=[['ops','总览','Overview'],['safety','安全','Safety'],['ucc','单位可控成本','Unit controllable cost'],['oee','OEE','OEE'],['copq','COPQ','COPQ']];
 const OPS_REG=[['AITH','亚洲','Asia',['AITH','AIMY','AIVN']],['AINA','北美','North America',['Puebla','Saltillo']],['AIEU','欧洲','Europe',['AISK','AIMC']]];
 const UCC_E=['DL','IDL','Utilities','Consumables','Maintenance','Scrap','Others'];
-const UCC_ZH={DL:'直接人工',IDL:'间接人工',Utilities:'能源',Consumables:'辅料',Maintenance:'维修',Scrap:'报废',Others:'其他'};
+const UCC_N={DL:['直接人工','Direct labor'],IDL:['间接人工','Indirect labor'],Utilities:['能源','Utilities'],Consumables:['辅料','Consumables'],Maintenance:['维修','Maintenance'],Scrap:['报废','Scrap'],Others:['其他','Others']};
 const COPQ_C=['Internal warranty','External warranty','Inspection','Scrap'];
-const COPQ_ZH={'Internal warranty':'内部质保','External warranty':'外部质保',Inspection:'检验',Scrap:'报废'};
-Object.assign(S,{opb:'Y',opm:null,opp:null,opOpen:false});       // 总览口径（Y 年初至今 / M 当月）、总览月份（0–11，空 = 表里的当前月）、正在看的工厂、是否打开了单厂页
+const COPQ_N={'Internal warranty':['内部质保','Internal warranty'],'External warranty':['外部质保','External warranty'],Inspection:['检验','Inspection'],Scrap:['报废','Scrap']};
+Object.assign(S,{opb:'Y',opm:null,opp:null,opOpen:false});       // 口径（Y 年初至今 / M 当月）、月份（0–11，空 = 表里的当前月）、正在看的工厂、是否打开了单厂页
 const sumN=a=>a.reduce((s,v)=>s+(v||0),0), avgN=a=>{ const b=a.filter(v=>v!=null); return b.length?sumN(b)/b.length:null; };
 /* 工厂顺序：按区域排，表里多出来的工厂排最后 */
 function opsEnts(O){
-  const seen=new Set([...O.safety.map(r=>r.e),...Object.keys(O.ucc),...Object.keys(O.oee),...Object.keys(O.copq)]), out=[];
+  const seen=new Set([...O.safety.map(r=>r.e),...Object.values(O.ucc).flatMap(g=>Object.keys(g)),...Object.keys(O.oee),...Object.keys(O.copq)]), out=[];
   OPS_REG.forEach(g=>g[3].forEach(e=>{ if(seen.has(e)) out.push(e); })); seen.forEach(e=>{ if(!out.includes(e)) out.push(e); }); return out;
 }
 const opsReg=e=>{ const g=OPS_REG.find(x=>x[3].includes(e)); return g?T(g[1],g[2]):''; };
@@ -1866,135 +1918,211 @@ const opsT=O=>S.opm==null?O.mi:Math.min(+S.opm,O.mi);
 const opsM=(O,t)=>(O.year?O.year+'-':'')+String(t+1).padStart(2,'0');
 const opsMl=t=>S.lang==='zh'?(t+1)+'月':MON[t];
 const opsPlant=O=>{ const E=opsEnts(O); return E.includes(S.opp)?S.opp:E[0]; };
+/* 选中的时间段：年初至今 = 1 月到所选月，当月 = 只看所选月 */
+const opsR=O=>{ const t=opsT(O); return [S.opb==='Y'?0:t,t]; };
+const opsRL=(O,a,b)=>a===b?opsM(O,b):opsM(O,a)+' – '+String(b+1).padStart(2,'0');
 /* 一组工厂、一段月份（a…b，含两头）的指标。单厂、全部，当月、年初至今都用它，口径只有这一处：
-   工伤 = 加总；单位可控成本 = 按产量加权；OEE = 各月平均；COPQ = 质量成本 ÷ 销售额，多厂合计的预算 = 各厂预算比例 × 实际销售额；CIPM = 平均 */
+   工伤 = 加总；单位可控成本 = 按产量加权（只看一个月时没填产量也照算）；OEE = 各月平均；
+   COPQ = 质量成本 ÷ 销售额，多厂合计的预算 = 各厂预算比例 × 实际销售额 */
 function opsAgg(O,es,a,b){
   const ts=[]; for(let t=a;t<=b;t++) ts.push(t);
   const r={}, L=es.flatMap(e=>{ const s=O.safety.find(x=>x.e===e); return s?ts.map(t=>s.m[t]):[]; }).filter(v=>v!=null);
   r.ltc=L.length?sumN(L):null;
-  let V=0; const A=Object.fromEntries(UCC_E.map(k=>[k,0]));
-  es.forEach(e=>{ const u=O.ucc[e]; if(!u||!u.m.Volume) return;
-    ts.forEach(t=>{ const v=u.m.Volume[t]; if(!(v>0)||!UCC_E.some(k=>(u.m[k]||[])[t]!=null)) return; V+=v; UCC_E.forEach(k=>A[k]+=((u.m[k]||[])[t]||0)*v); }); });
-  if(V){ r.vol=V; r.uccK=Object.fromEntries(UCC_E.map(k=>[k,A[k]/V])); r.ucc=sumN(Object.values(A))/V; }
+  Object.entries(O.ucc).forEach(([g,G])=>{ let V=0; const A=Object.fromEntries(UCC_E.map(k=>[k,0]));
+    es.forEach(e=>{ const u=G[e]; if(!u) return;
+      ts.forEach(t=>{ if(!UCC_E.some(k=>(u.m[k]||[])[t]!=null)) return; const q=(u.m.Volume||[])[t], v=q>0?q:a===b&&es.length===1?1:0; if(!v) return; V+=v; UCC_E.forEach(k=>A[k]+=((u.m[k]||[])[t]||0)*v); }); });
+    if(V){ r['uccK'+g]=Object.fromEntries(UCC_E.map(k=>[k,A[k]/V])); r['ucc'+g]=sumN(Object.values(A))/V; } });
   ['HVAC','HEX'].forEach(k=>r['oee'+k]=avgN(es.flatMap(e=>{ const o=O.oee[e]; return o&&o.m[k]?ts.map(t=>o.m[k][t]):[]; })));
   let sa=0, bs=0, bc=0, cb=null; const C=Object.fromEntries(COPQ_C.map(k=>[k,0]));
   es.forEach(e=>{ const c=O.copq[e]; if(!c) return; const at=k=>sumN(ts.map(t=>(c.m[k]||[])[t])), s=at('Total Sales'); if(!s) return;
     sa+=s; COPQ_C.forEach(k=>C[k]+=at(k)); if(c.m['Chargeback']) cb=(cb||0)+Math.abs(at('Chargeback'));     // 表里记负数，按向供应商追回的钱算
     const q=opsBud(O,e,'copq'); if(q!=null){ bs+=s; bc+=q*s; } });
   if(sa){ r.sales=sa; r.copqK=C; r.cost=sumN(Object.values(C)); r.copq=r.cost/sa; r.cb=cb; r.copqB=bs===sa?bc/bs:null; }
-  r.cipm=avgN(es.flatMap(e=>{ const x=O.cipm.find(q=>q.e===e); return x?ts.map(t=>x.m[t]):[]; }));
   return r;
 }
-/* 一家工厂的预算（工伤目标按 0） */
+/* 一家工厂的预算（OEE 是目标；工伤按 0） */
 function opsBud(O,e,k){
   if(k==='ltc') return 0;
-  if(k==='ucc'){ const u=O.ucc[e], b=u?UCC_E.map(x=>u.budget[x]).filter(v=>v!=null):[]; return b.length?sumN(b):null; }
+  if(k.startsWith('ucc')){ const u=(O.ucc[k.slice(3)]||{})[e], b=u?UCC_E.map(x=>u.budget[x]).filter(v=>v!=null):[]; return b.length?sumN(b):null; }
   if(k==='copq'){ const c=O.copq[e], s=c&&c.budget['Total Sales']; return s?sumN(COPQ_C.map(x=>c.budget[x]))/s:null; }
   const o=O.oee[e]; return o?o.budget[k.slice(3)]??null:null;
 }
 const f2=v=>v.toFixed(2), p1=v=>(v*100).toFixed(1)+'%', p2=v=>(v*100).toFixed(2)+'%';
 const OPK={ltc:{pg:'safety',low:1,f:v=>num(v),zh:'工伤事故',en:'Lost time cases'}, ucc:{pg:'ucc',low:1,f:f2,zh:'单位可控成本',en:'Unit controllable cost'},
+  uccHVAC:{pg:'ucc',low:1,f:f2,zh:'单位可控成本 HVAC',en:'Unit controllable cost HVAC'}, uccHEX:{pg:'ucc',low:1,f:f2,zh:'单位可控成本 HEX',en:'Unit controllable cost HEX'},
   oeeHVAC:{pg:'oee',low:0,f:p1,zh:'OEE HVAC',en:'OEE HVAC'}, oeeHEX:{pg:'oee',low:0,f:p1,zh:'OEE HEX',en:'OEE HEX'}, copq:{pg:'copq',low:1,f:p2,zh:'COPQ',en:'COPQ'}};
-const OPS_K=Object.keys(OPK), opsN=k=>T(OPK[k].zh,OPK[k].en);
+/* 成本分几块看表：新表分 HVAC、HEX；旧表没分，就还是一块 */
+const uccKs=O=>Object.keys(O.ucc).map(g=>'ucc'+g), opsKs=O=>['ltc',...uccKs(O),'oeeHVAC','oeeHEX','copq'], opsN=k=>T(OPK[k].zh,OPK[k].en);
+/* OEE 叫「目标」，其他叫「预算」 */
+const budL=k=>k.startsWith('oee')?T('目标 ','Target '):T('预算 ','Budget ');
 /* 绿 = 达到，红 = 没达到；按页面上显示的位数比，显示一样就算达到 */
 const opsCls=(k,v,b)=>{ const m=OPK[k]; return v==null||b==null?'':m.f(v)===m.f(b)?'ok':(m.low?v>b:v<b)?'bad':'ok'; };
-const opsCol=c=>c?` style="color:var(${c==='bad'?'--badink':'--okink'})"`:'';
+const opsVar=c=>c==='bad'?'--badink':c==='ok'?'--okink':'--ink', opsCol=c=>c?` style="color:var(${opsVar(c)})"`:'';
 /* 「演示」小标签：这一块的数还是模版自带的随机数。用灰色，红色只留给「不好」 */
-const opsTag=(O,...ks)=>ks.some(k=>O.demo&&O.demo[k])?` <i class="tag gray otag" title="${T('表里还是模版自带的随机数，海外运营组填真实数据后标签自动消失','Sample numbers from the template; this tag disappears once real data is entered')}">${T('演示','Demo')}</i>`:'';
-const opsHd=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div>${sub?`<div class="cs">${sub}</div>`:''}</div>${right?`<div class="cv">${right}</div>`:''}</div>`;
-const opsLg=()=>`<span class="lgw"><span class="lg"><i style="background:var(--okink)"></i>${T('达到预算','Meets budget')}</span><span class="lg"><i style="background:var(--badink)"></i>${T('没达到','Misses budget')}</span></span>`;
+const opsTag=(O,...ks)=>ks.some(k=>O.demo&&O.demo[k])?` <i class="tag gray otag" title="${T('表里还是示例数，海外运营组填真实数据后标签自动消失','Sample numbers; this tag disappears once real data is entered')}">${T('演示','Demo')}</i>`:'';
+const opsHd=(title,sub,right)=>`<div class="chd"><div><div class="ct">${title}</div>${sub?`<div class="cs sl">${sub}</div>`:''}</div>${right?`<div class="cv">${right}</div>`:''}</div>`;
+const opsLg=()=>[['--okink',T('达标','On target')],['--badink',T('未达标','Off target')]].map(([c,n])=>`<span class="lg"><i style="background:var(${c})"></i>${n}</span>`).join('');
 function opsEmpty(){
   if(D.ops===undefined||D.ops===null) return `<div class="empty"><b>${T('正在读取海外运营数据…','Loading overseas operations data…')}</b><br>${T('读完会自动显示，不用刷新','This page updates automatically when ready')}</div>`;
   return `<div class="empty"><b>${T('海外运营组还没有上传数据','No data from the overseas operations team yet')}</b><br>${T('请海外运营组每月把《MBR OPS》汇总表（格式同 MBR OPS Excel templates）传到 SharePoint「06_Overseas Operations」文件夹。<br>文件名不限，网页读最新的一份；页名和表里的标签（工厂名、Budget、Jan–Dec）不要改。','Please ask the overseas operations team to upload the MBR OPS summary to the 06_Overseas Operations folder in SharePoint every month.<br>Any file name works. Do not change sheet names or labels in the file (plant names, Budget, Jan–Dec).')}</div>`;
 }
 /* 点方框 / 工厂名 / 表里的一行：data-opg="页|工厂"；页 = ops 时打开这家的单厂页 */
-const opsGo=()=>document.querySelectorAll('[data-opg]').forEach(x=>x.onclick=()=>{ const [pg,e]=x.dataset.opg.split('|'), stay=S.page===pg&&pg!=='ops'; S.page=pg; if(e) S.opp=e; S.opOpen=pg==='ops'&&!!e; render(); if(!stay) window.scrollTo(0,0); });
+const opsGo=()=>document.querySelectorAll('[data-opg]').forEach(x=>x.onclick=()=>opsTo(...x.dataset.opg.split('|')));
+const opsTo=(pg,e)=>{ const stay=S.page===pg&&pg!=='ops'; S.page=pg; if(e) S.opp=e; S.opOpen=pg==='ops'&&!!e; incHide(true); render(); if(!stay) window.scrollTo(0,0); };
+
+/* ---------- 事故说明弹窗：鼠标停上去就显示，点一下固定住（手机上也是点），再点别处或按 Esc 关掉 ---------- */
+const incOf=(O,e,a,b)=>(O.incidents||[]).filter(x=>x.e===e&&x.t>=a&&x.t<=b).sort((p,q)=>q.t-p.t);
+const incA=(O,e,a,b,v)=>v>0||incOf(O,e,a,b).length?` data-inc="${esc(e)}|${a}|${b}"`:'';
+const incMk=(O,e,a,b)=>incOf(O,e,a,b).length?'<i class="incm"></i>':'';          // 角上的小点 = 有说明
+function incHtml(O,e,a,b){
+  const L=incOf(O,e,a,b), n=opsAgg(O,[e],a,b).ltc||0, left=n-L.length;
+  const row=(l,v)=>v?`<div class="incr"><span>${l}</span><p>${esc(v)}</p></div>`:'';
+  return `<div class="inch"><b>${esc(e)}</b><span>${opsRL(O,a,b)}</span><em>${num(n)}${T(' 起',n===1?' case':' cases')}</em></div>${
+    L.map(x=>`<div class="incx"><div class="inct"><span>${opsMl(x.t)}</span>${x.status?`<i>${esc(x.status)}</i>`:''}</div>${x.issue?`<p class="incq">${esc(x.issue)}</p>`:''}${row(T('遏制措施','Containment'),x.contain)}${row(T('预防措施','Prevention'),x.prevent)}</div>`).join('')}${
+    left>0?`<div class="inc0">${L.length?T(`另有 ${num(left)} 起还没有填说明`,`${num(left)} more without notes yet`):T('还没有填事故说明','No incident notes yet')}</div>`:''}${
+    S.page==='safety'?'':`<button class="incgo" type="button">${T('看安全明细','Safety details')} →</button>`}`;
+}
+let incPin=null, incY=0;
+function incShow(el,pin){
+  const O=D.ops; if(!O) return; const [e,a,b]=el.dataset.inc.split('|');
+  let p=document.getElementById('incp'); if(!p){ p=document.createElement('div'); p.id='incp'; p.setAttribute('role','dialog'); document.body.appendChild(p); }
+  p.innerHTML=incHtml(O,e,+a,+b); p.className=pin?'pin':''; incPin=pin?el:null;
+  const go=p.querySelector('.incgo'); if(go) go.onclick=()=>opsTo('safety',e);
+  const r=el.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight, below=innerHeight-r.bottom-12>=h||r.top<h+12;
+  p.style.left=Math.max(12,Math.min(r.left+r.width/2-w/2,innerWidth-w-12))+'px';
+  incY=scrollY; p.style.top=Math.max(12,Math.min(below?r.bottom+8:r.top-h-8,innerHeight-h-12))+'px'; p.classList.add('on');
+}
+function incHide(force){ const p=document.getElementById('incp'); if(p&&(force||!incPin)){ p.className=''; incPin=null; } }
+if(!window.__inc){ window.__inc=1; let tm=0; const at=e=>e.target.closest&&e.target.closest('[data-inc]');
+  document.addEventListener('mouseover',e=>{ if(!matchMedia('(hover:hover)').matches) return; const el=at(e); if(e.target.closest('#incp')){ clearTimeout(tm); return; } if(!el||incPin) return; clearTimeout(tm); tm=setTimeout(()=>{ if(el.isConnected&&!incPin) incShow(el,false); },90); });
+  document.addEventListener('mouseout',e=>{ if(incPin) return; if(at(e)||e.target.closest('#incp')){ clearTimeout(tm); tm=setTimeout(()=>incHide(),160); } });
+  document.addEventListener('click',e=>{ if(e.target.closest('#incp')) return; const el=at(e); if(!el){ incHide(true); return; } clearTimeout(tm); if(incPin===el) incHide(true); else incShow(el,true); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') incHide(true); });
+  addEventListener('scroll',()=>{ if(Math.abs(scrollY-incY)>40) incHide(true); },{passive:true}); }
 
 /* ---------- 总览 ---------- */
 function pgOps(){
   const O=D.ops; if(!O) return [opsEmpty(),()=>{}];
   if(S.opOpen) return pgOpsPlant(O);
-  const E=opsEnts(O), t=opsT(O), ytd=S.opb==='Y', R=Object.fromEntries(E.map(e=>[e,opsAgg(O,[e],ytd?0:t,t)])), all=opsAgg(O,E,ytd?0:t,t);
+  const E=opsEnts(O), [ta,t]=opsR(O), ytd=S.opb==='Y', KS=opsKs(O), UK=uccKs(O), R=Object.fromEntries(E.map(e=>[e,opsAgg(O,[e],ta,t)])), all=opsAgg(O,E,ta,t);
   const alt=Object.fromEntries(E.map(e=>[e,opsAgg(O,[e],ytd?t:0,t).ltc])), altS=avgN(Object.values(alt))==null?null:sumN(Object.values(alt)), altL=ytd?T('当月 ','This month '):T('年初至今 ','YTD ');
   const cnt=ks=>{ const c=E.flatMap(e=>ks.map(k=>opsCls(k,R[e][k],opsBud(O,e,k)))).filter(Boolean); return {n:c.length,bad:c.filter(x=>x==='bad').length}; };
-  const u=cnt(['ucc']), o=cnt(['oeeHVAC','oeeHEX']), cc=all.copq==null?'':opsCls('copq',all.copq,all.copqB);
+  const u=cnt(UK), o=cnt(['oeeHVAC','oeeHEX']), cc=all.copq==null?'':opsCls('copq',all.copq,all.copqB);
   const tile=(pg,k,v,small,d,c)=>`<button class="tile otile" data-opg="${pg}"><div class="k">${k}${opsTag(O,pg)}</div><div class="v"${opsCol(c)}>${v}${small?`<small>${small}</small>`:''}</div><div class="d">${d}</div></button>`;
   const tiles=`<div class="tiles">${
     tile('safety',T('工伤事故','Lost time cases'),all.ltc==null?'–':num(all.ltc),T('起','cases'),altS==null?'':altL+num(altS)+T(' 起',' cases'),all.ltc==null?'':all.ltc>0?'bad':'ok')}${
-    tile('ucc',T('单位可控成本','Unit controllable cost'),u.n?u.bad:'–',u.n?`/ ${u.n}`:'',T('个厂超预算','plants over budget'),u.n?u.bad?'bad':'ok':'')}${
-    tile('oee','OEE',o.n?o.bad:'–',o.n?`/ ${o.n}`:'',T('条线低于预算','lines below budget'),o.n?o.bad?'bad':'ok':'')}${
+    tile('ucc',T('单位可控成本','Unit controllable cost'),u.n?u.bad:'–',u.n?`/ ${u.n}`:'',UK.length>1?T('条线超预算','lines over budget'):T('个厂超预算','plants over budget'),u.n?u.bad?'bad':'ok':'')}${
+    tile('oee','OEE',o.n?o.bad:'–',o.n?`/ ${o.n}`:'',T('条线低于目标','lines below target'),o.n?o.bad?'bad':'ok':'')}${
     tile('copq','COPQ',all.copq==null?'–':p2(all.copq),'',T('占销售额','of sales')+(all.copqB==null?'':T(' · 预算 ',' · budget ')+p2(all.copqB)),cc)}</div>`;
-  const box=(e,k)=>{ const m=OPK[k], v=R[e][k], b=opsBud(O,e,k), sm=v==null?'':k==='ltc'?(alt[e]==null?'':altL+num(alt[e])):b==null?'':T('预算 ','Budget ')+m.f(b);
-    return `<td><button class="ob ${v==null?'na':opsCls(k,v,b)}" data-opg="${m.pg}|${esc(e)}"><b>${v==null?'–':m.f(v)}</b>${sm?`<small>${sm}</small>`:''}</button></td>`; };
-  const h=tiles+`<div class="card">${opsHd(T('各工厂一览','Plant scorecard')+opsTag(O,...OPS_K.map(k=>OPK[k].pg)),(ytd&&t>0?T('年初至今 ','YTD ')+opsM(O,0)+' – '+String(t+1).padStart(2,'0'):opsM(O,t))+T(' · 点方框看每月明细',' · click a cell for monthly details'),opsLg())}
-    <div class="tw"><table class="osc"><thead><tr><th>${T('工厂','Plant')}</th>${OPS_K.map(k=>`<th>${opsN(k)}</th>`).join('')}</tr></thead><tbody>${
-      E.map(e=>`<tr><td><button class="on" data-opg="ops|${esc(e)}"><b>${esc(e)}</b><small>${opsReg(e)}</small></button></td>${OPS_K.map(k=>box(e,k)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  const box=(e,k)=>{ const m=OPK[k], v=R[e][k], b=opsBud(O,e,k), sm=v==null?'':k==='ltc'?(alt[e]==null?'':altL+num(alt[e])):b==null?'':budL(k)+m.f(b), inc=k==='ltc'?incA(O,e,ta,t,v):'';
+    return `<td><button class="ob ${v==null?'na':opsCls(k,v,b)}"${inc||` data-opg="${m.pg}|${esc(e)}"`}><b>${v==null?'–':m.f(v)}</b>${sm?`<small>${sm}</small>`:''}${k==='ltc'?incMk(O,e,ta,t):''}</button></td>`; };
+  // 表头两层：成本、OEE 下面各分 HVAC / HEX
+  const G=[[T('工伤事故','Lost time cases'),['ltc']],[opsN('ucc'),UK],['OEE',['oeeHVAC','oeeHEX']],['COPQ',['copq']]];
+  const head=`<tr><th rowspan="2">${T('工厂','Plant')}</th>${G.map(([n,ks])=>ks.length>1?`<th class="g" colspan="${ks.length}"><span>${n}</span></th>`:`<th rowspan="2">${n}</th>`).join('')}</tr><tr>${G.map(([,ks])=>ks.length>1?ks.map(k=>`<th>${k.slice(3)}</th>`).join(''):'').join('')}</tr>`;
+  const h=tiles+`<div class="card">${opsHd(T('各工厂一览','Plant scorecard')+opsTag(O,...KS.map(k=>OPK[k].pg)),`<span class="mu">${(ytd&&t>0?T('年初至今 ','YTD '):'')+opsRL(O,ta,t)}</span>`+opsLg())}
+    <div class="tw"><table class="osc k${KS.length}"><thead>${head}</thead><tbody>${
+      E.map(e=>`<tr><td><button class="on" data-opg="ops|${esc(e)}"><b>${esc(e)}</b><small>${opsReg(e)}</small></button></td>${KS.map(k=>box(e,k)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
   return [h,opsGo];
 }
 
-/* ---------- 每月表：一行一家（或一项），一列一个月 ---------- */
-/* rows：{n 名称, s 灰色小字, k 指标（决定红绿）, f 数字格式, b 预算, v(a,b) 取一段月份的数, go 点这行去哪, sel 当前行, tot 合计行} */
-function opsMt(O,title,sub,rows,first,bud=true,right=''){
+/* ---------- 每月表：一行一家（或一项），一列一个月（安全、单厂页用） ---------- */
+/* rows：{n 名称, k 指标（决定红绿）, f 数字格式, b 预算, v(a,b) 取一段月份的数, go 点这行去哪, sel 当前行, tot 合计行, inc 事故说明的工厂} */
+function opsMt(O,title,sub,rows,first,bud=''){
   const ms=[...Array(O.mi+1).keys()];
-  const c=(r,v,y)=>{ const k=r.k&&!r.tot?opsCls(r.k,v,r.b):r.low&&v!=null&&r.b!=null?(r.f(v)!==r.f(r.b)&&v>r.b?'bad':'ok'):''; return `<td><span class="oc ${k}${y?' y':''}">${v==null?'':r.f(v)}</span></td>`; };
-  return `<div class="card">${opsHd(title,sub,right)}<div class="tw"><table class="omt"><thead><tr><th>${first}</th>${bud?`<th>${T('预算','Budget')}</th>`:''}${ms.map(t=>`<th>${opsMl(t)}</th>`).join('')}<th>${T('年初至今','YTD')}</th></tr></thead><tbody>${
-    rows.map(r=>`<tr class="${r.go?'go':''}${r.sel?' sel':''}${r.tot?' tot':''}"${r.go?` data-opg="${r.go}"`:''}><td>${esc(r.n)}${r.s?` <small>${r.s}</small>`:''}</td>${bud?`<td class="b">${r.b==null?'–':r.f(r.b)}</td>`:''}${ms.map(t=>c(r,r.v(t,t))).join('')}${c(r,r.v(0,O.mi),1)}</tr>`).join('')}</tbody></table></div></div>`;
+  const c=(r,a,b,y)=>{ const v=r.v(a,b), k=r.k&&!r.tot?opsCls(r.k,v,r.b):'', i=r.inc?incA(O,r.inc,a,b,v):''; return `<td><span class="oc ${k}${y?' y':''}"${i}>${v==null?'':r.f(v)}${r.inc?incMk(O,r.inc,a,b):''}</span></td>`; };
+  return `<div class="card">${opsHd(title,sub)}<div class="tw"><table class="omt"><thead><tr><th>${first}</th>${bud?`<th>${bud}</th>`:''}${ms.map(t=>`<th>${opsMl(t)}</th>`).join('')}<th>${T('年初至今','YTD')}</th></tr></thead><tbody>${
+    rows.map(r=>`<tr class="${r.go?'go':''}${r.sel?' sel':''}${r.tot?' tot':''}"><td${r.go?` data-opg="${r.go}"`:''}>${esc(r.n)}</td>${bud?`<td class="b">${r.b==null?'–':r.f(r.b)}</td>`:''}${ms.map(t=>c(r,t,t)).join('')}${c(r,0,O.mi,1)}</tr>`).join('')}</tbody></table></div></div>`;
 }
-const opsRow=(O,e,k,x={})=>({n:e,k,f:OPK[k].f,b:opsBud(O,e,k),v:(a,b)=>opsAgg(O,[e],a,b)[k]??null,...x});
+const opsRow=(O,e,k,x={})=>({n:e,k,f:OPK[k].f,b:opsBud(O,e,k),v:(a,b)=>opsAgg(O,[e],a,b)[k]??null,...(k==='ltc'?{inc:e}:{}),...x});
 
 /* ---------- 一家工厂：几个关键指标按月 ---------- */
 function pgOpsPlant(O){
-  const e=opsPlant(O);
+  const e=opsPlant(O), KS=opsKs(O);
   return [`<div class="abcback"><a data-opg="ops">← ${T('全部工厂','All plants')}</a></div>`+
-    opsMt(O,esc(e)+opsTag(O,...OPS_K.map(k=>OPK[k].pg)),opsReg(e)+T(' · 点一行看这个指标',' · click a row for that metric'),OPS_K.map(k=>opsRow(O,e,k,{n:opsN(k),go:OPK[k].pg+'|'+e})),T('指标','Metric'),true,opsLg()),opsGo];
+    opsMt(O,esc(e)+opsTag(O,...KS.map(k=>OPK[k].pg)),opsLg(),KS.map(k=>opsRow(O,e,k,{n:opsN(k),go:OPK[k].pg+'|'+e})),T('指标','Metric'),T('预算 / 目标','Budget / target')),opsGo];
 }
 
-/* ---------- 模块：上面这家工厂每月的图，下面各厂每月的表 ---------- */
-function opsModule(ks,title,unit,extra){
+/* ---------- 安全 ---------- */
+function pgSafety(){
   const O=D.ops; if(!O) return [opsEmpty(),()=>{}];
-  const e=opsPlant(O), mi=O.mi, pg=OPK[ks[0]].pg, tag=opsTag(O,pg), E=opsEnts(O);
-  const S1=k=>MON.map((_,t)=>t<=mi?opsAgg(O,[e],t,t)[k]??null:null), dat=Object.fromEntries(ks.map(k=>[k,S1(k)])), has=k=>dat[k].some(v=>v!=null);
-  const card=(k,i)=>{ const m=OPK[k], v=dat[k][mi], b=opsBud(O,e,k), c=opsCls(k,v,b);
-    return `<div class="card bigc">${opsHd(`${esc(e)} · ${ks.length>1?opsN(k):title}${tag}`,k==='ltc'?unit:unit+T(' · 虚线为预算',' · dashed = budget'),`<b${opsCol(c)}>${v==null?'–':m.f(v)}</b><em>${opsM(O,mi)}${b==null?'':k==='ltc'?T(' · 目标 0',' · target 0'):T(' · 预算 ',' · budget ')+m.f(b)}</em>`)}${has(k)?`<div id="om${i}" class="chart" style="height:240px"></div>`:`<div class="empty onone">${T('这家工厂还没有填','No data for this plant yet')}</div>`}</div>`; };
-  const rows=E.flatMap(x=>ks.map(k=>opsRow(O,x,k,{s:ks.length>1?k.slice(3):'',go:pg+'|'+x,sel:x===e})));
-  if(ks[0]==='ltc') rows.push({n:T('合计','Total'),f:OPK.ltc.f,tot:1,v:(a,b)=>opsAgg(O,E,a,b).ltc});
-  const h=`<div class="${ks.length>1?'grid2':'omain'}">${ks.map(card).join('')}</div>`+
-    opsMt(O,T('各厂每月','By plant and month')+tag,T('点一行，上面换成这家工厂','Click a row to show that plant above'),rows,T('工厂','Plant'),ks[0]!=='ltc',opsLg())+(extra?extra(O,e,tag):'');
-  return [h,()=>{ ks.forEach((k,i)=>{ if(has(k)) opsChart('om'+i,k,dat[k],opsBud(O,e,k)); }); opsGo(); }];
+  const e=opsPlant(O), E=opsEnts(O), tag=opsTag(O,'safety'), d=MON.map((_,t)=>t<=O.mi?opsAgg(O,[e],t,t).ltc:null), y=opsAgg(O,[e],0,O.mi).ltc, L=incOf(O,e,0,O.mi);
+  const rows=E.map(x=>opsRow(O,x,'ltc',{go:'safety|'+x,sel:x===e})); rows.push({n:T('合计','Total'),f:OPK.ltc.f,tot:1,v:(a,b)=>opsAgg(O,E,a,b).ltc});
+  const h=opsMt(O,T('工伤事故','Lost time cases')+tag,opsLg(),rows,T('工厂','Plant'))+
+    `<div class="card bigc">${opsHd(`${esc(e)} · ${T('每月工伤事故','Lost time cases by month')}${tag}`,`<span class="mu">${opsRL(O,0,O.mi)}</span>`,`<b${opsCol(y==null?'':y>0?'bad':'ok')}>${y==null?'–':num(y)}</b><em style="color:var(--ink2)">${T('年初至今','YTD')}</em>`)}<div id="om0" class="chart" style="height:220px"></div></div>`+
+    (L.length?`<div class="card">${opsHd(`${esc(e)} · ${T('事故说明','Incident notes')}${tag}`,'')}<div class="tw"><table class="onote"><thead><tr>${[T('月份','Month'),T('事故','Incident'),T('遏制措施','Containment'),T('预防措施','Preventive action'),T('状态','Status')].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${
+      L.map(x=>`<tr><td>${opsM(O,x.t)}</td>${['issue','contain','prevent','status'].map(f=>`<td>${esc(x[f])||'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`:'');
+  return [h,()=>{ opsGo(); const b=base(), tip=ps=>{ const t=ps[0].dataIndex, v=d[t], N=incOf(O,e,t,t); return `<b>${opsMl(t)}</b> ${v==null?'–':num(v)+T(' 起',v===1?' case':' cases')}`+N.map(x=>`<div style="max-width:320px;white-space:normal;margin-top:4px;color:${css('--ink2')}">${esc(x.issue)}</div>`).join(''); };
+    mk('om0',{...b,grid:{...b.grid,top:24,left:4,right:12},tooltip:{...b.tooltip,confine:true,axisPointer:{type:'shadow',shadowStyle:{color:css('--hover')}},formatter:tip},
+      xAxis:{...b.xAxis,data:MON.map((_,t)=>opsMl(t)),axisLabel:{...b.xAxis.axisLabel,interval:0}},yAxis:{...b.yAxis,minInterval:1},
+      series:[{type:'bar',data:d,barMaxWidth:30,itemStyle:{color:css('--accent2'),borderRadius:[4,4,0,0]},label:{show:true,position:'top',color:css('--ink2'),fontSize:11,formatter:o=>o.value?num(o.value):''}}]}); }];
 }
-/* 图只有一种颜色：工伤 = 蓝柱；其他 = 蓝线 + 灰色虚线预算 */
-function opsChart(id,k,d,bud){
-  const b=base(), m=OPK[k], col=css('--accent2'), ltc=k==='ltc';
-  mk(id,{...b,grid:{...b.grid,top:ltc?24:16,left:4,right:12},tooltip:{...b.tooltip,axisPointer:ltc?{type:'shadow',shadowStyle:{color:css('--hover')}}:b.tooltip.axisPointer,valueFormatter:v=>v==null?'–':m.f(v)},
-    xAxis:{...b.xAxis,boundaryGap:true,data:MON.map((_,t)=>opsMl(t)),axisLabel:{...b.xAxis.axisLabel,interval:0}},
-    yAxis:{...b.yAxis,scale:!ltc,axisLabel:{...b.yAxis.axisLabel,formatter:v=>ltc?num(v):k==='ucc'?v.toFixed(1):(v*100).toFixed(k==='copq'?1:0)+'%'}},
-    series:ltc?[{type:'bar',name:opsN(k),data:d,barMaxWidth:30,itemStyle:{color:col,borderRadius:[4,4,0,0]},label:{show:true,position:'top',color:css('--ink2'),fontSize:11}}]
-      :[line(T('实际','Actual'),d,col,{z:3}),...(bud==null?[]:[line(T('预算','Budget'),MON.map(()=>bud),css('--muted'),{symbol:'none',z:1,lineStyle:{width:1.5,type:'dashed',color:css('--muted')}})])]});
+
+/* ---------- 成本 / OEE / COPQ 共用：一块 = 左图自己工厂每月，右图各工厂对比 ---------- */
+/* parts：构成的几项（OEE 没有构成）；val(r,k) 从汇总里取一项 */
+const OPB={ucc:{parts:UCC_E,name:UCC_N,val:(r,g,k)=>r['uccK'+g]?r['uccK'+g][k]:null},
+  copq:{parts:COPQ_C,name:COPQ_N,val:(r,g,k)=>r.sales?r.copqK[k]/r.sales:null}, oee:{parts:null,ax:v=>(v*100).toFixed(0)+'%'}};
+const opsNm=(B,k)=>T(B.name[k][0],B.name[k][1]);
+/* 从好到差排；没数的排最后 */
+function opsRank(O,k,a,b){ const m=OPK[k], g=k.slice(3), L=opsEnts(O).map(e=>{ const r=opsAgg(O,[e],a,b); return {e,r,v:r[k]??null,b:opsBud(O,e,k)}; });
+  return L.sort((p,q)=>p.v==null?(q.v==null?0:1):q.v==null?-1:m.low?p.v-q.v:q.v-p.v); }
+function opsBlock(O,k,id){
+  const pg=OPK[k].pg, B=OPB[pg], g=pg==='copq'?'':k.slice(3), m=OPK[k], e=opsPlant(O), [a,t]=opsR(O), tag=opsTag(O,pg), v=opsAgg(O,[e],a,t)[k]??null, bd=opsBud(O,e,k), c=opsCls(k,v,bd);
+  const has=[...Array(O.mi+1).keys()].some(x=>opsAgg(O,[e],x,x)[k]!=null), RK=opsRank(O,k,a,t).filter(x=>x.v!=null), pos=RK.findIndex(x=>x.e===e);
+  const lg=B.parts?B.parts.map((p,i)=>`<span class="lg"><i style="background:var(${CATCOL[i%7]})"></i>${opsNm(B,p)}</span>`).join(''):`<span class="lgl"><i style="color:var(--accent2)"></i>${T('实际','Actual')}</span><span class="lgl"><i class="dash" style="color:var(--muted)"></i>${T('目标','Target')}</span>`;
+  const left=opsHd(`${esc(e)} · ${B.parts?T('每月构成','Monthly breakdown'):T('每月走势','Monthly trend')}${tag}`,lg,`<b${opsCol(c)}>${v==null?'–':m.f(v)}</b><em style="color:var(--ink2)">${opsRL(O,a,t)}${bd==null?'':' · '+budL(k)+m.f(bd)}</em>`);
+  const right=opsHd(`${T('各工厂对比','Plant comparison')}${tag}`,opsLg(),pos<0?'':`<b>${T(`第 ${pos+1}`,`#${pos+1}`)}<small> / ${RK.length}</small></b><em style="color:var(--ink2)">${esc(e)} · ${opsRL(O,a,t)}</em>`);
+  return `<div class="grid2 opsb"><div class="card bigc">${left}${has?`<div id="${id}a" class="chart" style="height:300px"></div>`:`<div class="empty onone">${T('这家工厂还没有填','No data for this plant yet')}</div>`}</div>
+    <div class="card bigc">${right}${RK.length?`<div id="${id}b" class="chart" style="height:300px"></div>`:`<div class="empty onone">${T('各工厂都还没有填','No data from any plant yet')}</div>`}</div></div>`;
+}
+function opsDraw(O,k,id){
+  const pg=OPK[k].pg, B=OPB[pg], g=pg==='copq'?'':k.slice(3), m=OPK[k], e=opsPlant(O), [a,t]=opsR(O), bd=opsBud(O,e,k), b=base(), narrow=innerWidth<700;
+  const M=(narrow?MON.slice(0,O.mi+1):MON).map((_,x)=>x<=O.mi?opsAgg(O,[e],x,x):{}), RK=opsRank(O,k,a,t), dark=isDark(), sh={type:'shadow',shadowStyle:{color:css('--hover')}};
+  const mix=(c,w)=>{ const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)), A=h(css(c)), B=h(css('--surface')); return `rgb(${A.map((v,i)=>Math.round(v*w+B[i]*(1-w))).join()})`; };   // 往底色调淡，不用透明，免得网格线透出来
+  const bg={backgroundColor:css('--surface'),padding:[1,3],borderRadius:3};      // 数字垫一层底色，虚线不会压在字上
+  const ink=c=>css(opsVar(c)), on=x=>x>=a&&x<=t;                  // 不在所选时间段里的月份画淡一点
+  // 悬停只写图上看不到的：每一项的数和占比，COPQ 再加金额。总数、预算 / 目标图上已经有，不重复（2026-12-30 博仁定）；OEE 图上都写全了，不弹
+  const tip=(ttl,r)=>{ const v=r[k]; if(v==null) return `<b>${ttl}</b> –`;
+    const it=B.parts?B.parts.map((p,i)=>{ const x=B.val(r,g,p); return x==null?'':`<tr><td style="padding:2px 14px 2px 0;border:0"><span style="color:${css(CATCOL[i%7])}">■</span> ${opsNm(B,p)}</td><td style="text-align:right;padding:2px 12px 2px 0;border:0">${m.f(x)}</td><td style="text-align:right;padding:2px 0;border:0;color:${css('--ink2')}">${pct(v?x/v:0,0)}</td></tr>`; }).join(''):'';
+    const ex=pg==='copq'?`<div style="margin-top:4px;color:${css('--ink2')}">${T('质量成本','COPQ cost')} ${num(r.cost)} · ${T('销售额','Sales')} ${num(r.sales)}${r.cb==null?'':` · ${T('索赔回收','Chargeback')} ${num(r.cb)}`} k USD</div>`:'';
+    return `<b>${ttl}</b>${it?`<table style="border-collapse:collapse;margin-top:4px;font-size:12px">${it}</table>`:''}${ex}`; };
+  const stack=(get,cls,op)=>[...B.parts.map((p,i)=>({name:opsNm(B,p),type:'bar',stack:'a',barCategoryGap:'34%',barMaxWidth:56,itemStyle:{color:css(CATCOL[i%7]),borderColor:css('--surface'),borderWidth:1},data:get.map((r,x)=>({value:B.val(r,g,p),itemStyle:{color:mix(CATCOL[i%7],op(x))}})),
+      label:{show:true,position:'inside',fontSize:10,color:dark?'#17202a':'#fff',formatter:o=>{ const w=get[o.dataIndex][k]; return !(narrow&&get===M)&&o.value!=null&&w&&op(o.dataIndex)===1&&o.value/w>=.13?pct(o.value/w,0):''; }}})),
+    {type:'bar',stack:'a',barMaxWidth:56,silent:true,z:8,data:get.map((r,x)=>({value:r[k]==null?null:0,label:{show:r[k]!=null,position:'top',color:ink(cls(r,x)),fontSize:narrow&&get===M?9:12,fontWeight:600,distance:3,...bg,...(narrow?{padding:0}:{}),formatter:()=>m.f(r[k])}}))}];
+  const yOee=vs=>{ const lo=Math.min(...vs.filter(v=>v!=null)), mn=Math.max(0,Math.floor((lo-.02)*20)/20); return {min:mn,max:1,interval:1-mn>.4?.1:.05}; };
+  const yBar=vs=>{ const hi=Math.max(...vs.filter(v=>v!=null))*1.06, q=hi/5, e=Math.pow(10,Math.floor(Math.log10(q))), st=[1,2,2.5,5,10].map(x=>x*e).find(x=>x>=q-1e-12); return {min:0,max:+(Math.ceil(hi/st-1e-9)*st).toFixed(6),interval:st}; };   // 顶上给预算线和数字留位置
+  const axF=B.parts?(pg==='copq'?v=>+(v*100).toFixed(1)+'%':v=>+v.toFixed(1)):B.ax;
+  // 左：自己工厂每月（折线的低点，数字放到线下面，不挡线）
+  const low=x=>{ const v=M[x][k], n=[(M[x-1]||{})[k],(M[x+1]||{})[k]].filter(z=>z!=null); return n.length>0&&n.every(z=>z>v); };
+  const lineS=!B.parts&&[line(T('实际','Actual'),M.map((r,x)=>r[k]==null?null:{value:r[k],label:{color:ink(opsCls(k,r[k],bd)),position:low(x)?'bottom':'top'}}),css('--accent2'),{z:8,label:{show:true,position:'top',fontSize:narrow?9:11,fontWeight:600,distance:6,...bg,formatter:o=>m.f(o.value)}})];
+  const L=B.parts?stack(M,r=>opsCls(k,r[k],bd),x=>on(x)?1:.45):lineS; if(bd!=null) L[0].markLine=tline(bd,budL(k)+m.f(bd));
+  mk(id+'a',{...b,grid:{...b.grid,top:24,left:4,right:12},tooltip:B.parts?{...b.tooltip,confine:true,axisPointer:sh,formatter:ps=>tip(opsM(O,ps[0].dataIndex),M[ps[0].dataIndex])}:{show:false},
+    xAxis:{...b.xAxis,boundaryGap:true,data:M.map((_,x)=>opsMl(x)),axisLabel:{...b.xAxis.axisLabel,interval:0,lineHeight:17,formatter:n=>narrow?n:n+'\n '}},yAxis:{...b.yAxis,...(B.parts?yBar:yOee)([...M.map(r=>r[k]??null),bd]),axisLabel:{...b.yAxis.axisLabel,formatter:axF}},series:L});
+  // 右：各工厂，从好到差；点一根柱子，左图换成那家
+  const RR=RK.map(x=>x.r), cl=(r,i)=>opsCls(k,RK[i].v,RK[i].b);
+  const barS=!B.parts&&[{type:'bar',barCategoryGap:'34%',barMaxWidth:56,data:RK.map((x,i)=>({value:x.v,itemStyle:{color:mix('--accent2',x.e===e?1:.5),borderRadius:[4,4,0,0]},label:{show:x.v!=null,position:'top',fontSize:12,fontWeight:600,color:ink(cl(x.r,i)),formatter:()=>m.f(x.v)}}))}];
+  mk(id+'b',{...b,grid:{...b.grid,top:24,left:4,right:4},tooltip:B.parts?{...b.tooltip,confine:true,axisPointer:sh,formatter:ps=>{ const x=RK[ps[0].dataIndex]; return tip(esc(x.e),x.r); }}:{show:false},
+    xAxis:{...b.xAxis,data:RK.map(x=>x.e),triggerEvent:true,axisLabel:{...b.xAxis.axisLabel,interval:0,fontSize:narrow?10:12,lineHeight:17,formatter:n=>{ const x=RK.find(z=>z.e===n); return `{${n===e?'s':'n'}|${n}}`+(narrow?'':`\n{b|${x.v==null?T('还没填','No data'):x.b==null?'':budL(k)+m.f(x.b)}}`); },
+      rich:{s:{color:css('--accent'),fontWeight:700,fontSize:narrow?10:12},n:{color:css('--ink2'),fontWeight:500,fontSize:narrow?10:12},b:{color:css('--muted'),fontSize:11}}}},
+    yAxis:{...b.yAxis,...(RK.some(x=>x.v!=null)?(B.parts?yBar:yOee)(RK.map(x=>x.v)):{}),axisLabel:{...b.yAxis.axisLabel,formatter:axF}},series:B.parts?stack(RR,cl,()=>1):barS});
+  const el=document.getElementById(id+'b'), ch=el&&echarts.getInstanceByDom(el); if(ch) ch.on('click',p=>{ const n=p.componentType==='xAxis'?p.value:p.name; if(n&&n!==S.opp&&opsEnts(O).includes(n)){ S.opp=n; const y=scrollY; render(); scrollTo(0,y); } });
 }
 /* 说明表（表里 Comments，有内容才显示） */
 function opsNotes(title,list,cols){
   if(!list.length) return '';
-  return `<div class="card">${opsHd(title,T('来自表里的 Comments','From the Comments table'))}<div class="tw"><table class="onote"><thead><tr><th>${T('工厂','Plant')}</th>${cols.map(c=>`<th>${T(c[1],c[2])}</th>`).join('')}</tr></thead><tbody>${
+  return `<div class="card">${opsHd(title,'')}<div class="tw"><table class="onote"><thead><tr><th>${T('工厂','Plant')}</th>${cols.map(c=>`<th>${T(c[1],c[2])}</th>`).join('')}</tr></thead><tbody>${
     list.map(n=>`<tr><td>${esc(n.e)}</td>${cols.map(c=>`<td>${esc(n[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
-const pgSafety=()=>opsModule(['ltc'],T('每月工伤事故','Lost time cases by month'),T('单位：起','Unit: cases'),O=>
-  opsNotes(T('事故说明','Incident notes'),O.safetyNotes,[['Issue','问题','Issue'],['Containment','遏制措施','Containment'],['Preventive','预防措施','Preventive action'],['Status','状态','Status']]));
-const pgUcc=()=>opsModule(['ucc'],T('单位可控成本','Unit controllable cost'),T('每件成本','Cost per unit'),(O,e,tag)=>{
-  const u=O.ucc[e]; if(!u||!opsAgg(O,[e],0,O.mi).vol) return '';
-  const rows=UCC_E.map(k=>({n:T(UCC_ZH[k],k),low:1,f:f2,b:u.budget[k],v:(a,b)=>{ const r=opsAgg(O,[e],a,b); return r.uccK?r.uccK[k]:null; }}));
-  return opsMt(O,esc(e)+T(' · 各项每月',' · cost items by month')+tag,T('每件成本','Cost per unit'),rows,T('项目','Item'),true,opsLg()); });
-const pgOee=()=>opsModule(['oeeHVAC','oeeHEX'],'OEE',T('设备综合效率','Overall equipment effectiveness'));
-const pgCopq=()=>opsModule(['copq'],T('COPQ ÷ 销售额','COPQ ÷ sales'),T('质量成本占比','Cost of poor quality, % of sales'),(O,e,tag)=>{
-  if(!O.copq[e]) return '';
-  const get=g=>(a,b)=>{ const r=opsAgg(O,[e],a,b); return r.sales?g(r):null; }, row=(n,g,x={})=>({n,f:v=>num(v),v:get(g),...x});
-  const rows=[...COPQ_C.map(k=>row(T(COPQ_ZH[k],k),r=>r.copqK[k])),row(T('质量成本合计','Total COPQ cost'),r=>r.cost,{tot:1}),row(T('销售额','Sales'),r=>r.sales),row(T('索赔回收','Chargeback'),r=>r.cb)];
-  return opsMt(O,esc(e)+T(' · 各项每月',' · cost items by month')+tag,'k USD',rows,T('项目','Item'),false)+
-    opsNotes(T('质量问题说明','Quality issue notes'),O.copqNotes,[['Issue','问题','Issue'],['Measure','措施','Measure']]); });
-/* 筛选：总览选月份和口径，其他页只选工厂 */
+function opsModule(ks,extra){
+  const O=D.ops; if(!O) return [opsEmpty(),()=>{}]; const K=ks(O);
+  return [K.map((k,i)=>(K.length>1?`<div class="sech opss"><span>${k.slice(3)}</span></div>`:'')+opsBlock(O,k,'op'+i)).join('')+(extra?extra(O):''),()=>{ K.forEach((k,i)=>opsDraw(O,k,'op'+i)); opsGo(); }];
+}
+const pgUcc=()=>opsModule(uccKs), pgOee=()=>opsModule(()=>['oeeHVAC','oeeHEX']);
+const pgCopq=()=>opsModule(()=>['copq'],O=>opsNotes(T('质量问题说明','Quality issue notes'),O.copqNotes,[['Issue','问题','Issue'],['Measure','措施','Measure']]));
+/* 筛选：总览 = 月份、口径；模块多一个工厂；安全、单厂页本来就是按月列开的，只选工厂 */
 function opsSlicers(){
-  const O=D.ops; if(!O) return '';
-  if(S.page!=='ops'||S.opOpen) return sl('sl-opp',T('工厂','Plant'),opsEnts(O).map(e=>[e,e]),opsPlant(O));
-  return sl('sl-opm',T('月份','Month'),MON.slice(0,O.mi+1).map((_,t)=>[t,opsM(O,t)]).reverse(),opsT(O))
+  const O=D.ops; if(!O) return ''; const one=S.page==='ops'&&S.opOpen, p=sl('sl-opp',T('工厂','Plant'),opsEnts(O).map(e=>[e,e]),opsPlant(O));
+  if(one||S.page==='safety') return p;
+  return (S.page==='ops'?'':p)+sl('sl-opm',T('月份','Month'),MON.slice(0,O.mi+1).map((_,t)=>[t,opsM(O,t)]).reverse(),opsT(O))
     +`<div class="slicer">${T('口径','Period')}${seg('opb',[['Y',T('年初至今','YTD')],['M',T('当月','Month')]])}</div>`;
 }
 
