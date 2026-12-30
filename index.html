@@ -484,6 +484,7 @@ const CFG = {
     scfi:    { at: 'site', path: '02_Platform Settings/Market Index.xlsx' },  // 市场指数周度（目前是 SCFI 美东/地中海/欧洲）+ 航线对照，每周手动追加        // Mac 每天从 FRED 取布伦特月均价写进来
     abc:     { at: 'site', path: '04_ABC Count' },     // 下分「国内 China」「海外 Overseas」，里面一个基地一个文件夹：ABC_Count.xlsx（没有它才读旧版 A/B/C_Count.xlsx）/ ERP Stock/
     pfep:    { at: 'site', path: '05_PFEP' },
+    log:     { at: 'site', path: '07_Platform Log' },          // 访问记录：<年-月>/<账号>.json，页面上不显示
     ops:     { at: 'site', path: '06_Overseas Operations' },   // 海外运营组每月上传《MBR OPS》汇总表，网页读最新改过的那份          // 一个基地一个文件夹，里面一个 PFEP 表
   },
 };
@@ -509,13 +510,16 @@ function mockStore() {
     },
     async fetchUrl() { return null; },
     async webUrl() { return null; },
+    // 本机测试：访问记录只放在内存里（window.__log），不写任何文件
+    async logGet(sub) { const f = (window.__log = window.__log || {})[sub]; return f ? { rows: JSON.parse(f.body), etag: f.tag } : { rows: [], etag: null }; },
+    async logPut(sub, rows, etag) { const L = window.__log = window.__log || {}, f = L[sub]; if ((f ? f.tag : null) !== etag) return { ok: false }; L[sub] = { body: JSON.stringify(rows), tag: (etag || 0) + 1 }; return { ok: true, etag: L[sub].tag }; },
     async signOut() { location.reload(); },
   };
 }
 
 function spStore() {
   let app, acct, siteId = null;
-  const SCOPES = ['User.Read', 'Sites.ReadWrite.All'];      // 和海运协同平台同一套权限（IT 已同意），只读不写
+  const SCOPES = ['User.Read', 'Sites.ReadWrite.All'];      // 和海运协同平台同一套权限（IT 已同意）；业务数据只读，只往 07_Platform Log 写访问记录
   const redirectUri = location.origin + location.pathname.replace(/index\.html$/, '').replace(/\/$/, '') || location.origin;
   async function token(force) {
     try { return (await app.acquireTokenSilent({ scopes: SCOPES, account: acct, forceRefresh: !!force })).accessToken; }
@@ -538,6 +542,12 @@ function spStore() {
     if (!siteId) siteId = g(`/sites/${CFG.site}?$select=id`).then(j => j.id);   // 并发时只查一次
     return `/sites/${await siteId}/drive`;
   }
+  /* 访问记录专用：只用静默拿到的凭证，拿不到就算了，绝不跳去登录页 */
+  async function quiet(url, opt = {}) {
+    let tk; try { tk = (await app.acquireTokenSilent({ scopes: SCOPES, account: acct })).accessToken; } catch (e) { throw new Error('silent'); }
+    return fetch(url.startsWith('https:') ? url : 'https://graph.microsoft.com/v1.0' + url, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + tk } });
+  }
+  const bad = r => Object.assign(new Error('log ' + r.status), { status: r.status });
   const item = async (f, sub) => `${await base(f)}/root:/${encPath(fullPath(f) + (sub ? '/' + sub : ''))}`;
   return {
     async signIn() {
@@ -562,6 +572,17 @@ function spStore() {
     },
     async fetchUrl(u) { const r = await fetch(u); return r.ok ? r.arrayBuffer() : null; },   // 列表里带的临时下载地址，不用再经过 Graph
     async webUrl(f) { try { return (await g(`${await item(f)}?$select=webUrl`)).webUrl; } catch (e) { return null; } },
+    async logGet(sub) {                       // 没有这个文件 = 这个月第一次来
+      const p = await item(CFG.files.log, sub), r = await quiet(p); if (r.status === 404) return { rows: [], etag: null }; if (!r.ok) throw bad(r);
+      const m = await r.json(), c = await quiet(p + ':/content'); if (!c.ok) throw bad(c);
+      const rows = await c.json(); if (!Array.isArray(rows)) throw new Error('log format'); return { rows, etag: m.eTag };
+    },
+    async logPut(sub, rows, etag, leaving) {  // 带上读到时的版本号，中间被别的窗口改过就返回 ok:false，不覆盖
+      const p = await item(CFG.files.log, sub), r = await quiet(p + ':/content' + (etag ? '' : '?@microsoft.graph.conflictBehavior=fail'),
+        { method: 'PUT', keepalive: !!leaving, headers: { 'Content-Type': 'application/json', ...(etag ? { 'If-Match': etag } : {}) }, body: JSON.stringify(rows) });
+      if (r.status === 412 || r.status === 409) return { ok: false }; if (!r.ok) throw bad(r);
+      return { ok: true, etag: (await r.json()).eTag };
+    },
     async signOut() { await app.logoutRedirect({ account: acct, postLogoutRedirectUri: redirectUri }); },
   };
 }
@@ -1079,6 +1100,52 @@ async function loadLazy(D, log = () => {}) {
   ]);
   return { abc, sites, ops, warn };
 }
+
+/* ---------- 访问记录：谁、什么时候打开、用什么设备、看了哪几页、各看了多久（2026-12-30 博仁要的，做法参照海运协同平台的日志） ----------
+   页面上不显示。存在 SharePoint「07_Platform Log/<年-月>/<账号>.json」，每人每月一个文件，一次访问一条。
+   看的人对这个文件夹要有编辑权限才记得上；没有权限、断网都静静跳过，不影响看网页，也不会让人重新登录。 */
+const VisitLog = (() => {
+  const TICK = 15, IDLE = 180, GAP = 30 * 60e3;          // 每 15 秒记一次停留；3 分钟没动作不算在看；同一个窗口 30 分钟内刷新算同一次
+  let v = null, sub = '', rows = null, etag = null, off = false, busy = false, dirty = false, act = Date.now(), timer = 0;
+  const page = () => { const a = document.querySelector('.tabs a.on[data-page]'); return a ? a.dataset.page : null; };
+  const see = () => { const p = page(); if (p && v && !(p in v.pages)) { v.pages[p] = 0; touch(30e3); } };
+  const keep = () => { try { sessionStorage.setItem('aits-visit', JSON.stringify({ v, sub })); } catch (e) { /* 不能存就算新的一次 */ } };
+  function touch(ms) { dirty = true; keep(); if (ms) { clearTimeout(timer); timer = setTimeout(save, ms); } }
+  async function save(leaving) {
+    if (off || busy || !v || !dirty) return; busy = true; dirty = false;
+    try {
+      for (let n = 0; n < 3; n++) {
+        if (!rows) { const r = await Store.logGet(sub); rows = r.rows; etag = r.etag; }
+        const i = rows.findIndex(x => x.id === v.id), one = JSON.parse(JSON.stringify(v)); if (i < 0) rows.push(one); else rows[i] = one;
+        const r = await Store.logPut(sub, rows, etag, !!leaving);
+        if (r.ok) { etag = r.etag; break; }
+        rows = null;                                      // 别的窗口或设备刚写过：重新读，再加上自己这条
+      }
+    } catch (e) { if (e.status === 403 || e.status === 401 || e.status === 423 || e.message === 'silent') off = true; dirty = !off; rows = null; }
+    busy = false;
+  }
+  return {
+    start(me) {
+      try {
+        if (!Store.logPut || !me || !me.email) return;
+        const now = new Date(), ua = navigator.userAgent; let old = null; try { old = JSON.parse(sessionStorage.getItem('aits-visit')); } catch (e) { /* 新的一次 */ }
+        if (old && old.v && old.v.email === me.email && now - new Date(old.v.end) < GAP) { v = old.v; sub = old.sub; }
+        else {
+          v = { id: now.getTime().toString(36) + Math.random().toString(36).slice(2, 6), at: now.toISOString(), end: now.toISOString(), user: me.name, email: me.email,
+            dev: /iPad|Tablet/i.test(ua) ? '平板' : /Mobi|Android|iPhone/i.test(ua) ? '手机' : '电脑', lang: document.documentElement.lang || 'zh', pages: {} };
+          sub = ym(now) + '/' + me.email.split('@')[0].replace(/[^\w.-]/g, '_') + '.json';
+        }
+        see(); touch(4e3);
+        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(k => addEventListener(k, () => { act = Date.now(); }, { passive: true }));
+        document.addEventListener('click', () => setTimeout(see, 0));
+        setInterval(() => { if (document.visibilityState !== 'visible' || Date.now() - act > IDLE * 1e3) return; const p = page(); if (!p) return;
+          v.pages[p] = (v.pages[p] || 0) + TICK; v.end = new Date().toISOString(); v.lang = document.documentElement.lang || v.lang; touch(); }, TICK * 1e3);
+        setInterval(() => save(), 5 * 60e3);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });
+      } catch (e) { /* 记录出错不影响页面 */ }
+    },
+  };
+})();
 
 function startApp(D){
 /* 语言：默认中文；看的人选过以后，只在他自己的浏览器里记住 */
@@ -2193,6 +2260,7 @@ render();
     window.DATA = DATA;
     if (!DATA.tender.length && !Object.keys(DATA.plants).length) throw Object.assign(new Error('读不到月度汇总和海运竞标'), { hint: true });
     startApp(DATA);
+    VisitLog.start(me);                                // 访问记录，后台悄悄记，出错也不影响页面
     const warnBar = list => { if (!list.length) return; const w = document.createElement('div'); w.className = 'bootwarn';
       w.innerHTML = `<b>有 ${list.length} 项数据没读到：</b>${list.map(x => `<span>${x}</span>`).join('')}<button onclick="this.parentNode.remove()">×</button>`;
       document.querySelector('.app').insertBefore(w, main); };
